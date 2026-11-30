@@ -69,7 +69,7 @@
 
 ### Realizovane aktivnosti
 
-**28.11.2026. – Stanje znanja učenika u grafu znanja**
+**28.11.2026. – Stanje znanja učenika u grafu znanja + agent za adaptivno prilagodjavanje**
 
 - Znanje učenika predstavljam kao **stanje znanja**: skup nastavnih ishoda koje je savladao (teorija prostora znanja).
 - Preko **Q-matrice** (pitanje / deo lekcije → ishod) za svakog učenika i ishod računam procenu 0–1, posle časa i posle testa. Ishod je savladan ako je procena ≥ 0.5.
@@ -77,4 +77,5 @@
 - Preduslovi među ishodima se izvode iz preduslova među temama. Iz njih se dobija šta je učeniku **sledeće za učenje** (spoljna ivica).
 - Dodala sam SPARQL upite `stanje_znanja.rq` i `spoljna_ivica.rq`. Agent za adaptivno prilagođavanje sada predlaže svakom učeniku sledeći ishod.
 - Stanje znanja je prikazano u aplikaciji (graf preduslova obojen po učeniku) i u završnom izveštaju.
-
+- Agent za adaptivno prilagođavanje sada čita stanje znanja direktno iz grafa (SPARQL, uključujući upit za spoljnu ivicu), umesto JSON-a od prethodnog agenta.
+- Izlaz jedne faze se kao ulaz sledeće ne prosleđuje kao tekst (JSON), nego ga agent sam čita iz grafa SPARQL upitom (`agents/graph_context.py`).
