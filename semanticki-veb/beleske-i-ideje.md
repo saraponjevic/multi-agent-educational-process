@@ -208,3 +208,30 @@ Izlaz jedne faze se kao ulaz sledeće ne prosleđuje kao tekst (JSON), nego ga a
 | 4 | Evaluacija kurikuluma | sva SPARQL pravila nad celim grafom | svi agenti |
 | 4 | Adaptivno prilagođavanje | `savladaoIshod`, spoljna ivica (`spoljna_ivica.rq`), `ishodImaPreduslov+` | stanje znanja + ostvarenost ishoda |
 
+
+
+---
+
+# Sledeći koraci
+
+### 1. Generator učenika
+- Novi agent čita domen iz grafa (kurs, ishode, teme) i pravi raznorodne simulirane učenike za tu oblast.
+- Učenike upisuje u graf: profil, verovatnoću usvajanja i predznanje po ishodima.
+- Cilj: sistem radi za bilo koju oblast, ne samo za klasifikaciju. Proba sa potpuno drugom oblašću (npr. hemija).
+
+### 2. Tip pitanja u ontologiji
+- U ontologiju dodati tip pitanja (ponuđeni odgovori / otvoreno pitanje / kod) i tačan odgovor.
+- Pitanja sa ponuđenim odgovorima proverava SPARQL upit, bez LLM-a. Brže je i ne troši tokene.
+- Otvorena pitanja i kod i dalje ocenjuje LLM.
+
+### 3. Poređenje ručnog i generisanog materijala
+- Pokrenuti sistem od nule, tako da agenti iz faza 1 i 2 sami naprave materijal.
+- Nad grafom ručnog i grafom generisanog materijala pokrenuti ista SPARQL pravila.
+- Cilj: merljivo poređenje (pokrivenost ishoda lekcijama, zadacima i pitanjima, broj prekršenih pravila), a ne samo utisak.
+
+### 4. Pravi preduslovi među ishodima
+- Agent za nastavni plan (LLM) eksplicitno navodi preduslove, umesto lanca po redosledu jedinica.
+- Graf preduslova tada ima grananja, pa „sledeće za učenje” postaje informativnije.
+
+### 5. Adaptacija koja menja nastavu
+- Nastavnik ponovo predaje ishod koji je učeniku sledeći za učenje (spoljna ivica njegovog stanja znanja).
