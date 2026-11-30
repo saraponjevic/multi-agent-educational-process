@@ -19,6 +19,8 @@ export const ARTIFACT_TITLES = {
   test_generator: 'Test',
   test_taking: 'Odgovori učenika na testu',
   answer_grader: 'Ocene',
+  objective_achievement: 'Ostvarenost ishoda i stanje znanja',
+  adaptive_adjustment: 'Predlog adaptacije (sledeće za učenje)',
   quality_evaluator: 'Ocena kvaliteta',
   optimizer: 'Predlozi za doradu',
   feedback_manager: 'Odluka o doradi',

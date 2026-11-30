@@ -36,6 +36,8 @@
 
 :Ucenik            a owl:Class ; rdfs:label "Ucenik (simulirani)" .
 :Odgovor           a owl:Class ; rdfs:label "Odgovor ucenika na pitanje" .
+:ProcenaZnanja     a owl:Class ; rdfs:label "Procena znanja" ;
+                   rdfs:comment "Koliko ucenik zna jedan ishod (0-1), iz jednog izvora dokaza (cas ili test). STANJE ZNANJA ucenika = skup ishoda koje je savladao." .
 
 # Sam sistem je takodje opisan u grafu (ko je koji agent i sta sme da upisuje)
 :Agent             a owl:Class ; rdfs:label "Agent" .
@@ -44,7 +46,7 @@
 
 # Klase su medjusobno disjunktne (ishod ne moze istovremeno biti tema)
 [] a owl:AllDisjointClasses ;
-   owl:members ( :Kurs :Kompetencija :NastavniIshod :NastavnaJedinica :Tema :Materijal :Test :Pitanje :Ucenik :Odgovor :Agent :Aktivnost ) .
+   owl:members ( :Kurs :Kompetencija :NastavniIshod :NastavnaJedinica :Tema :Materijal :Test :Pitanje :Ucenik :Odgovor :ProcenaZnanja :Agent :Aktivnost ) .
 
 # ---------------------------------------------------------------------
 #  OBJEKTNA SVOJSTVA (veze izmedju cvorova)
@@ -90,6 +92,20 @@
     rdfs:domain :Ucenik ; rdfs:range :Tema ;
     rdfs:comment "Stanje znanja: ucenik je usvojio temu." .
 
+:ishodImaPreduslov a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:domain :NastavniIshod ; rdfs:range :NastavniIshod ;
+    rdfs:comment "STRUKTURA ZNANJA: ishod zahteva prethodno savladan ishod. Izvodi se iz :imaPreduslov medju temama preko jedinica." .
+
+:savladaoIshod a owl:ObjectProperty ;
+    rdfs:domain :Ucenik ; rdfs:range :NastavniIshod ;
+    rdfs:comment "STANJE ZNANJA: konacna procena (posle testa) je bar 0.5." .
+
+:zaUcenika a owl:ObjectProperty ;
+    rdfs:domain :ProcenaZnanja ; rdfs:range :Ucenik .
+
+:zaIshod a owl:ObjectProperty ;
+    rdfs:domain :ProcenaZnanja ; rdfs:range :NastavniIshod .
+
 :odUcenika a owl:ObjectProperty ;
     rdfs:domain :Odgovor ; rdfs:range :Ucenik .
 
@@ -122,6 +138,10 @@
                    rdfs:comment "Procena znanja 0-1 (agent za stanje znanja)." .
 :poeni             a owl:DatatypeProperty ; rdfs:domain :Odgovor ; rdfs:range xsd:integer ;
                    rdfs:comment "0, 1 ili 2 poena (agent za ocenjivanje)." .
+:vrednost          a owl:DatatypeProperty ; rdfs:domain :ProcenaZnanja ; rdfs:range xsd:decimal ;
+                   rdfs:comment "Procena 0-1: deo usvojenih delova casa, odnosno deo osvojenih poena na testu za taj ishod." .
+:izvor             a owl:DatatypeProperty ; rdfs:domain :ProcenaZnanja ; rdfs:range xsd:string ;
+                   rdfs:comment "Odakle je dokaz: cas | test" .
 :obrazlozenje      a owl:DatatypeProperty ; rdfs:domain :Odgovor ; rdfs:range xsd:string .
 :ciljnaGrupa       a owl:DatatypeProperty ; rdfs:domain :Kurs ; rdfs:range xsd:string .
 :verzija           a owl:DatatypeProperty ; rdfs:range xsd:integer ;

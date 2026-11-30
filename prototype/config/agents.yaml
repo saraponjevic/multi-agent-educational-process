@@ -295,6 +295,7 @@ agents:
     type: local
     function: "agents.phase4_evaluation.objective_achievement"
     requires: [learning_outcomes, answer_grader]
+    optional: [knowledge_state, test_generator]   # procene sa casa + pitanja (kad radi bez grafa)
 
   - id: adaptive_adjustment
     name: "Agent za adaptivno prilagodjavanje nastave"
@@ -346,7 +347,7 @@ agents:
     function: "agents.phase4_evaluation.final_report"
     requires: [feedback_manager, answer_grader, quality_evaluator]
     # sadrzaj za test.md i izvestaj.md
-    optional: [test_generator, teacher, knowledge_state, test_taking]
+    optional: [test_generator, teacher, knowledge_state, test_taking, objective_achievement, adaptive_adjustment]
 
 
 # =====================================================================

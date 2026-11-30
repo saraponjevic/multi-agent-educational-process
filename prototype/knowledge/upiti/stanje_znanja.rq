@@ -1,0 +1,14 @@
+# STANJE ZNANJA: procena svakog ucenika za svaki ishod - sa casa i sa testa
+# (:ProcenaZnanja cvorovi; savladan = :savladaoIshod, posle testa)
+PREFIX :     <http://example.org/kurikulum#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?ucenik ?ishod ?cas ?test ?savladao WHERE {
+  ?u a :Ucenik . ?i a :NastavniIshod .
+  OPTIONAL { ?pc :zaUcenika ?u ; :zaIshod ?i ; :izvor "cas" ; :vrednost ?cas }
+  OPTIONAL { ?pt :zaUcenika ?u ; :zaIshod ?i ; :izvor "test" ; :vrednost ?test }
+  BIND(EXISTS { ?u :savladaoIshod ?i } AS ?savladao)
+  BIND(STRAFTER(STR(?u), "#Ucenik_") AS ?ucenik)
+  BIND(STRAFTER(STR(?i), "#Ishod_") AS ?ishod)
+}
+ORDER BY ?ucenik ?ishod

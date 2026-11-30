@@ -1,0 +1,165 @@
+"""
+MODEL ZNANJA UCENIKA  (teorija prostora znanja, verzija sa vestinama - CbKST)
+
+Kako predstavljamo znanje ucenika:
+
+    1. DOKAZ        - sta smo videli: usvojeni delovi casa, poeni na pitanjima testa
+    2. Q-MATRICA    - koji dokaz govori o kom ishodu:
+                        deo casa  -> "outcomes": ["O2"]
+                        pitanje   -> :proveravaIshod :Ishod_O2
+    3. STANJE ZNANJA - za svakog ucenika i svaki ishod PROCENA 0-1;
+                       ishod je SAVLADAN ako je procena >= 0.5.
+                       Stanje znanja = SKUP savladanih ishoda.
+    4. STRUKTURA ZNANJA - graf preduslova medju ishodima. Izvodi se iz grafa preduslova
+                          medju temama (:imaPreduslov) preko jedinica (:sadrziTemu, :pokrivaIshod):
+                            ishod A zahteva ishod B  <=>  neka tema prve jedinice ishoda A
+                            (posredno) zahteva temu prve jedinice ishoda B, a ta jedinica je ranije.
+
+Iz stanja + strukture racunamo (sve bez LLM-a):
+    fringe        - SPOLJNA IVICA: nije savladan, a svi preduslovi jesu -> "sledece za ucenje"
+    nedoslednosti - savladan, a neki preduslov nije -> verovatno pogadjanje / slucajnost
+    uzroci        - za nesavladan ishod: koji preduslovi nedostaju (od kojih treba poceti)
+
+Sve sto ovde ulazi i izlazi su obicni recnici, pa isti kod radi i sa grafom (SPARQL)
+i bez njega (python main.py --no-kg).
+"""
+from agents import graph_context
+
+MASTERY = 0.5           # prag: procena >= 0.5 -> ishod je savladan
+
+
+# ======================================================================
+#  STRUKTURA ZNANJA (graf preduslova medju ishodima)
+# ======================================================================
+def structure_from_graph(kg) -> dict:
+    """Ishodi + preduslovi medju njima, izvedeni SPARQL-om iz grafa znanja."""
+    outcomes = graph_context.outcomes(kg)
+    first_unit = {graph_context._id(r["i"], "Ishod_"): int(r["u"]) for r in kg.query("""
+        SELECT ?i (MIN(?rb) AS ?u) WHERE {
+          ?j :pokrivaIshod ?i ; :redniBroj ?rb .
+        } GROUP BY ?i""")}
+    # jedinica A zahteva jedinicu B ako neka tema iz A (posredno) zahteva temu iz B
+    unit_requires = {(int(r["ua"]), int(r["ub"])) for r in kg.query("""
+        SELECT DISTINCT ?ua ?ub WHERE {
+          ?ja :redniBroj ?ua ; :sadrziTemu ?ta .
+          ?jb :redniBroj ?ub ; :sadrziTemu ?tb .
+          ?ta :imaPreduslov+ ?tb .
+        }""")}
+    nodes = [{"id": o["id"], "text": o["text"], "unit": first_unit.get(o["id"])} for o in outcomes]
+    return build_structure(nodes, unit_requires)
+
+
+def structure_from_segments(segments: list) -> dict:
+    """Bez grafa: ishodi iz delova casa, jedinice idu redom (kao u agentu za nastavni plan)."""
+    first_unit = {}
+    for s in segments:
+        for o in s.get("outcomes") or []:
+            u = s.get("unit")
+            if u is not None and (o not in first_unit or u < first_unit[o]):
+                first_unit[o] = u
+    units = sorted(set(first_unit.values()))
+    unit_requires = {(a, b) for a in units for b in units if b < a}
+    nodes = [{"id": o, "text": o, "unit": u} for o, u in sorted(first_unit.items())]
+    return build_structure(nodes, unit_requires)
+
+
+def build_structure(nodes: list, unit_requires: set) -> dict:
+    """
+    nodes:          [{"id": "O2", "text": "...", "unit": 2}]
+    unit_requires:  {(2, 1)} = jedinica 2 zahteva jedinicu 1
+    Vraca:
+        {"nodes": [...],
+         "requires": {"O2": ["O1"]},            - SVI preduslovi (tranzitivno)
+         "edges": [{"from": "O1", "to": "O2"}]} - samo NEPOSREDNI (Hasse dijagram, za crtanje)
+    """
+    unit = {n["id"]: n["unit"] for n in nodes}
+    req = {}
+    for a in unit:
+        req[a] = {b for b in unit if b != a and unit[a] is not None and unit[b] is not None
+                  and unit[b] < unit[a] and (unit[a], unit[b]) in unit_requires}
+    # tranzitivno zatvorenje (preduslov preduslova je takodje preduslov)
+    changed = True
+    while changed:
+        changed = False
+        for a in req:
+            extra = set().union(*(req[b] for b in req[a])) - req[a] if req[a] else set()
+            if extra:
+                req[a] |= extra
+                changed = True
+    # neposredni preduslovi: b je preduslov od a, ali NE preko nekog treceg c
+    edges = [{"from": b, "to": a} for a in req for b in sorted(req[a])
+             if not any(b in req[c] for c in req[a] if c != b)]
+    depth = {}
+    for n in sorted(nodes, key=lambda n: len(req[n["id"]])):
+        depth[n["id"]] = 1 + max((depth[b] for b in req[n["id"]] if b in depth), default=-1)
+    return {"nodes": [{**n, "level": depth[n["id"]]} for n in nodes],
+            "requires": {a: sorted(bs) for a, bs in req.items()},
+            "edges": edges}
+
+
+# ======================================================================
+#  STANJE ZNANJA
+# ======================================================================
+def values_from_class(segments: list, learned_ids: list) -> dict:
+    """Posle casa: za svaki ishod, koliki deo delova casa za taj ishod je ucenik usvojio."""
+    learned = set(learned_ids)
+    heard, got = {}, {}
+    for s in segments:
+        for o in s.get("outcomes") or []:
+            heard[o] = heard.get(o, 0) + 1
+            got[o] = got.get(o, 0) + (s.get("id") in learned)
+    return {o: round(got[o] / heard[o], 2) for o in heard}
+
+
+def values_from_test_graph(kg) -> dict:
+    """
+    Posle testa, PRIMENA Q-MATRICE kao SPARQL upit:
+        ucenik <- odUcenika - odgovor - naPitanje -> pitanje - proveravaIshod -> ishod
+    {'student_beginner': {'O1': 0.5, 'O2': 1.0}}
+    """
+    out = {}
+    for r in kg.query("""
+        SELECT ?u ?ishod (AVG(?poeni) / 2 AS ?uspeh) WHERE {
+          ?o :odUcenika ?u ; :naPitanje ?p ; :poeni ?poeni .
+          ?p :proveravaIshod ?ishod .
+        } GROUP BY ?u ?ishod"""):
+        out.setdefault(graph_context._id(r["u"], "Ucenik_"), {})[graph_context._id(r["ishod"], "Ishod_")] = \
+            round(float(r["uspeh"]), 2)
+    return out
+
+
+def values_from_test_results(questions: list, grades: dict) -> dict:
+    """Isto kao values_from_test_graph, ali bez grafa (iz rezultata agenata)."""
+    outcome_of = {q.get("id"): q.get("outcome") for q in questions}
+    sums = {}
+    for sid, g in grades.items():
+        for p in g.get("points", []):
+            o = outcome_of.get(p.get("question_id")) if isinstance(p, dict) else None
+            if o:
+                s = sums.setdefault(sid, {}).setdefault(o, [0, 0])
+                s[0] += min(2, max(0, int(p.get("points", 0))))
+                s[1] += 2
+    return {sid: {o: round(a / b, 2) for o, (a, b) in per.items()} for sid, per in sums.items()}
+
+
+def analyze(values: dict, structure: dict) -> dict:
+    """
+    values: {"O1": 0.8, "O2": 0.3}  (ishod bez dokaza se ne navodi)
+    Vraca stanje znanja jednog ucenika:
+        mastered      - savladani ishodi (STANJE ZNANJA)
+        fringe        - spoljna ivica: sledece za ucenje
+        inconsistent  - savladan bez savladanih preduslova
+        missing       - za nesavladan ishod van ivice: koji preduslovi nedostaju
+    """
+    req = structure["requires"]
+    ids = [n["id"] for n in structure["nodes"]] or list(values)
+    mastered = [o for o in ids if (values.get(o) or 0) >= MASTERY]
+    ms = set(mastered)
+    fringe = [o for o in ids if o not in ms and all(b in ms for b in req.get(o, []))]
+    inconsistent = [{"outcome": o, "missing": [b for b in req.get(o, []) if b not in ms]}
+                    for o in mastered if any(b not in ms for b in req.get(o, []))]
+    missing = {o: [b for b in req.get(o, []) if b not in ms]
+               for o in ids if o not in ms and o not in fringe}
+    return {"values": {o: values[o] for o in ids if o in values},
+            "mastered": mastered, "fringe": fringe,
+            "inconsistent": inconsistent, "missing": missing}

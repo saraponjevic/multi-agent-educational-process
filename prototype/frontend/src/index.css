@@ -106,6 +106,28 @@ main { display: grid; grid-template-columns: 320px minmax(0, 1fr) 320px; gap: 12
 .room .muted-text { fill: var(--muted); font-size: 11px; }
 .room .score-text { fill: var(--ink); font-size: 12px; font-weight: 600; }
 
+/* ---------- stanje znanja (graf preduslova) ---------- */
+.km-controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; margin-bottom: 8px; }
+.seg { display: flex; gap: 4px; flex-wrap: wrap; }
+.seg button { padding: 4px 10px; font-size: 12px; }
+.km-scroll { overflow-x: auto; }
+.km { display: block; height: auto; }
+.km-edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.km-arrowhead { fill: var(--muted); }
+.km-node rect:first-of-type { fill: var(--panel); stroke: var(--miss); stroke-width: 2; }
+.km-node.mastered rect:first-of-type { stroke: var(--absorb); fill: color-mix(in srgb, var(--absorb) 14%, var(--panel)); }
+.km-node.fringe rect:first-of-type { stroke: var(--p3); fill: color-mix(in srgb, var(--p3) 14%, var(--panel)); }
+.km-node.none rect:first-of-type { stroke-dasharray: 4 4; }
+.km-node .km-id { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.km-node .km-val { fill: var(--muted); font-size: 12px; }
+.km-node .km-track { fill: var(--line); }
+.km-node .km-fill { fill: var(--miss); transition: width .4s; }
+.km-node.mastered .km-fill { fill: var(--absorb); }
+.km-node.fringe .km-fill { fill: var(--p3); }
+.km-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 10px 0 0; font-size: 13px; }
+.km-facts dt { color: var(--muted); }
+.km-facts dd { margin: 0; overflow-wrap: anywhere; }
+
 /* ---------- artefakti ---------- */
 .artifacts { display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 150px); overflow-y: auto; }
 .art { border: 1px solid var(--line); border-left: 4px solid var(--pc); border-radius: 10px; padding: 8px 10px;

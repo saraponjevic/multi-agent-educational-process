@@ -88,7 +88,7 @@ class AgentWriter:
     def value(self, subject: URIRef, prop: str, val):
         if val is None or val == "":
             return
-        dt = XSD.integer if isinstance(val, int) and not isinstance(val, bool) else None
+        dt = XSD.integer if isinstance(val, int) and not isinstance(val, bool) else             XSD.decimal if isinstance(val, float) else None
         self.triples.append((subject, K[prop], Literal(val, datatype=dt) if dt else Literal(str(val))))
 
 
@@ -264,7 +264,7 @@ class KnowledgeGraph:
         colors = {"Kurs": "#f9e79f", "Kompetencija": "#d6eaf8", "NastavniIshod": "#aed6f1",
                   "NastavnaJedinica": "#d5f5e3", "Tema": "#abebc6", "Lekcija": "#fdebd0",
                   "Zadatak": "#fad7a0", "Test": "#f5b7b1", "Pitanje": "#fadbd8",
-                  "Ucenik": "#e8daef", "Odgovor": "#d7bde2"}
+                  "Ucenik": "#e8daef", "Odgovor": "#d7bde2", "ProcenaZnanja": "#c3fae8"}
         with self._lock:
             data = Graph()
             for g in self.ds.graphs():

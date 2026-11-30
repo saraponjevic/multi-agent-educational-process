@@ -84,13 +84,51 @@ def report_md(data, inp, questions, grader, quality, fb, summary) -> str:
                       f"  - poeni: {p.get('points', '?')}/2 - {p.get('reason', '')}"]
         lines.append("")
 
+    lines += knowledge_md(inp)
+
     # --- Evaluacija i povratna sprega ---
-    lines += ["## 3. Evaluacija i povratna sprega", "",
+    lines += ["## 4. Evaluacija i povratna sprega", "",
               f"- Ocena kvaliteta: {quality.get('score')}",
               f"- Potrebna dorada: {fb.get('needs_rework')}",
               f"- Vracanje na fazu: {fb.get('return_to') or '-'}",
               f"- Razlog: {fb.get('reason', '')}", ""]
     return "\n".join(lines)
+
+
+def knowledge_md(inp) -> list:
+    """Stanje znanja po ishodima: procena sa casa -> sa testa, savladano, spoljna ivica."""
+    after = inp.get("objective_achievement") or {}
+    knowledge, structure = after.get("knowledge") or {}, after.get("structure") or {}
+    if not knowledge:
+        return []
+    nodes = structure.get("nodes", [])
+    lines = ["## 3. Stanje znanja ucenika (posle testa)", "",
+             "Stanje znanja = skup savladanih ishoda (procena >= 0.5). Procena: cas -> test.", "",
+             "**Preduslovi medju ishodima:** " +
+             (", ".join(f"{e['from']} -> {e['to']}" for e in structure.get("edges", [])) or "nema"), "",
+             "| Ucenik | " + " | ".join(n["id"] for n in nodes) + " | Sledece za ucenje |",
+             "|---|" + "---|" * len(nodes) + "---|"]
+    for sid, st in knowledge.items():
+        cells = []
+        for n in nodes:
+            o = n["id"]
+            c, t = st.get("class", {}).get(o), st.get("test", {}).get(o)
+            mark = "**✓**" if o in st.get("mastered", []) else ("◐" if o in st.get("fringe", []) else "")
+            cells.append(f"{_pct(c)} → {_pct(t)} {mark}".strip())
+        lines.append(f"| {sid} | " + " | ".join(cells) + f" | {', '.join(st.get('fringe', [])) or '-'} |")
+    lines += ["", "✓ = savladano, ◐ = spoljna ivica (svi preduslovi savladani, sledece za ucenje)", ""]
+    for sid, st in knowledge.items():
+        for x in st.get("inconsistent", []):
+            lines.append(f"- {sid}: {x['outcome']} savladan bez preduslova {', '.join(x['missing'])} "
+                         f"(moguce pogadjanje)")
+    adapt = (inp.get("adaptive_adjustment") or {}).get("suggestion")
+    if adapt:
+        lines += ["", "**Predlog adaptacije:** " + _cell(adapt)]
+    return lines + [""]
+
+
+def _pct(v) -> str:
+    return "-" if v is None else f"{round(v * 100)}%"
 
 
 def _cell(x) -> str:

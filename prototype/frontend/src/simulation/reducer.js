@@ -25,6 +25,7 @@ export function initialState() {
     total: 0,              // broj delova lekcije
     blackboard: null,      // deo lekcije koji nastavnik upravo predaje
     flights: [],           // tackice u letu (nastavnik -> ucenik)
+    knowledge: null,       // stanje znanja: {structure, class: {ucenik: stanje}, test: {ucenik: stanje}}
     log: [],
   }
 }
@@ -107,11 +108,15 @@ function applyEvent(s, ev) {
           p.steps.flat().forEach((n) => { delete status[n.id] })
         })
       }
-      if (ev.phase === 'teaching') students = freshStudents(s.system)   // nova generacija ucenika
+      let { knowledge } = s
+      if (ev.phase === 'teaching') {                                   // nova generacija ucenika
+        students = freshStudents(s.system)
+        knowledge = null
+      }
       const rounds = { ...s.rounds }
       delete rounds[ev.phase]
       return {
-        ...s, phaseDone, status, students, iteration, rounds, current: ev.phase, selected: ev.phase,
+        ...s, phaseDone, status, students, knowledge, iteration, rounds, current: ev.phase, selected: ev.phase,
         messages: [...s.messages, msg('phase', { text: `▶ ${ev.name}${ev.iteration ? ` (prolaz ${ev.iteration + 1})` : ''}` })],
       }
     }
@@ -143,6 +148,12 @@ function applyEvent(s, ev) {
           out.grades[id] ? { scoreText: `test: ${out.grades[id].score}/100` } : {})
       }
       if (ev.activity === 'test_taking') next.students = mapStudents(s.students, () => ({ scoreText: 'test predat, čeka ocenu' }))
+      // stanje znanja: posle casa (knowledge_state) i posle testa (objective_achievement)
+      if (ev.status === 'ok' && out.structure && out.knowledge &&
+          (ev.agent === 'knowledge_state' || ev.agent === 'objective_achievement')) {
+        const which = ev.agent === 'knowledge_state' ? 'class' : 'test'
+        next.knowledge = { ...(s.knowledge || {}), structure: out.structure, [which]: out.knowledge }
+      }
 
       if (isArtifact(ev)) {
         const art = makeArtifact(s, id, ev.phase, out, ev.iteration)

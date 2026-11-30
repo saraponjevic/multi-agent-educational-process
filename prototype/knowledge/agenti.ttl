@@ -38,7 +38,9 @@
 #  (aktivnosti imaju ista pravila upisa kao agenti; ime je  :agent_<id aktivnosti>)
 :agent_learning                    :kreira :Ucenik .
 
-:agent_knowledge_state             :dopunjuje :nivoZnanja , :usvojioTemu .
+:agent_knowledge_state             :kreira :ProcenaZnanja ;           # procene sa casa (izvor "cas")
+                                   :dopunjuje :nivoZnanja , :usvojioTemu ,
+                                              :ishodImaPreduslov .   # struktura znanja (Ishod -> Ishod)
 
 # ---------------- Faza 4 - Evaluacija -----------------------
 :agent_test_generator              :kreira :Test , :Pitanje .
@@ -47,3 +49,6 @@
 :agent_test_taking                 :kreira :Odgovor .
 
 :agent_answer_grader               :dopunjuje :poeni , :obrazlozenje .
+
+:agent_objective_achievement       :kreira :ProcenaZnanja ;           # procene sa testa (izvor "test")
+                                   :dopunjuje :savladaoIshod .        # konacno stanje znanja

@@ -5,6 +5,7 @@
 //   Phases        faze 1-4
 //   PhaseBoard    tok izabrane faze (agenti, aktivnosti, petlja)
 //   Classroom     nastavnik -> ucenici (tackice), znanje i ocene
+//   KnowledgeMap  stanje znanja izabranog ucenika nad grafom preduslova medju ishodima
 //   Artifacts     desno: sta su agenti napravili
 //
 // Svo stanje dolazi iz hook-a useSimulation (simulation/useSimulation.js).
@@ -14,6 +15,7 @@ import { Artifacts, ArtifactModal, EventLog } from './components/Artifacts.jsx'
 import { Chat } from './components/Chat.jsx'
 import { Classroom } from './components/Classroom.jsx'
 import { Header } from './components/Header.jsx'
+import { KnowledgeMap } from './components/KnowledgeMap.jsx'
 import { PhaseBoard } from './components/PhaseBoard.jsx'
 import { Phases } from './components/Phases.jsx'
 import { useSimulation } from './simulation/useSimulation.js'
@@ -62,6 +64,7 @@ export default function App() {
               <Classroom system={state.system} students={state.students} total={state.total}
                          blackboard={state.blackboard} flights={state.flights} speed={sim.speed}
                          onFlightDone={sim.flightDone} />
+              <KnowledgeMap system={state.system} knowledge={state.knowledge} />
             </>
           ) : (
             <section className="panel"><span className="empty">Učitavam opis sistema sa servera…</span></section>
