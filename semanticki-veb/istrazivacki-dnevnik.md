@@ -80,3 +80,4 @@
 - Agenti za stanje znanja, ostvarenost ishoda i adaptivno prilagođavanje sada čitaju podatke direktno iz grafa (SPARQL), a ne kao JSON od prethodnog agenta. Agent za adaptivno prilagođavanje preko upita za spoljnu ivicu predlaže svakom učeniku sledeći ishod.
 - Aktivnost polaganja testa čita znanje učenika iz grafa (predznanje + čas), pa učenik odgovara u skladu sa onim što zna.
 - Stanje znanja je prikazano u aplikaciji (graf preduslova obojen po učeniku: predznanje / posle časa / posle testa) i u završnom izveštaju.
+- Dorada je sada ciljana: optimizator iz prekršenih pravila grafa i iz stanja znanja učenika određuje koje ishode treba doraditi, i agentima za lekcije i zadatke šalje konkretnu primedbu za te ishode
