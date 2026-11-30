@@ -60,3 +60,21 @@
 - Analizirala sam ograničenja LLM modela: od oko 36 agenata model koristi samo desetak, a dostignut je limit tokena besplatnog nivoa. Graf tu pomaže jer agentu može da se da samo deo strukture koji mu treba.
 - Napravila sam fajl `beleske-i-ideje.md` za zaključke, ideje i sugestije asistenta na jednom mestu.
 
+
+---
+
+## Nedelja 5
+
+**Period:** 23.11.2026 – 29.11.2026.
+
+### Realizovane aktivnosti
+
+**28.11.2026. – Stanje znanja učenika u grafu znanja**
+
+- Znanje učenika predstavljam kao **stanje znanja**: skup nastavnih ishoda koje je savladao (teorija prostora znanja).
+- Preko **Q-matrice** (pitanje / deo lekcije → ishod) za svakog učenika i ishod računam procenu 0–1, posle časa i posle testa. Ishod je savladan ako je procena ≥ 0.5.
+- Stanje znanja je u **istom zajedničkom grafu**. U ontologiju sam dodala klasu `ProcenaZnanja` i veze `savladaoIshod` i `ishodImaPreduslov`.
+- Preduslovi među ishodima se izvode iz preduslova među temama. Iz njih se dobija šta je učeniku **sledeće za učenje** (spoljna ivica).
+- Dodala sam SPARQL upite `stanje_znanja.rq` i `spoljna_ivica.rq`. Agent za adaptivno prilagođavanje sada predlaže svakom učeniku sledeći ishod.
+- Stanje znanja je prikazano u aplikaciji (graf preduslova obojen po učeniku) i u završnom izveštaju.
+
