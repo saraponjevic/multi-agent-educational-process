@@ -36,7 +36,7 @@
 # ---------------- Faza 3 - Realizacija nastave --------------
 # AKTIVNOST 'learning': ucenici na casu "postaju" cvorovi grafa (isti cvor koristi i Faza 4)
 #  (aktivnosti imaju ista pravila upisa kao agenti; ime je  :agent_<id aktivnosti>)
-:agent_learning                    :kreira :Ucenik .
+:agent_learning                    :kreira :Ucenik , :ProcenaZnanja .   # ucenici + njihovo PREDZNANJE (izvor "predznanje")
 
 :agent_knowledge_state             :kreira :ProcenaZnanja ;           # procene sa casa (izvor "cas")
                                    :dopunjuje :nivoZnanja , :usvojioTemu ,

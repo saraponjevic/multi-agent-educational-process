@@ -4,8 +4,11 @@ Agent za upravljanje stanjem znanja ucenika.
 STATUS: pravi agent (bez LLM-a). Cita STVARNO stanje iz memorije ucenika posle casa
 (izlaz aktivnosti 'learning') i predstavlja ga kao STANJE ZNANJA (agents/knowledge_model.py):
 
-    procena ishoda = usvojeni delovi casa za taj ishod / svi delovi za taj ishod
+    predznanje     = 1.0 za ishode koje je znao pre casa (CITA IZ GRAFA - upisala ga aktivnost ucenja)
+    procena casa   = usvojeni delovi casa za taj ishod / svi delovi za taj ishod
+    procena ishoda = veca od te dve (predznanje i cas se tretiraju ISTO)
     savladan ishod = procena >= 0.5
+    NOVO NAUCENO   = savladano posle casa, a nije bilo u predznanju
     stanje znanja  = skup savladanih ishoda
     spoljna ivica  = nesavladani ishodi ciji su svi preduslovi savladani (sledece za ucenje)
 
@@ -31,12 +34,19 @@ def run(data: dict) -> dict:
     for s in segments:
         units.setdefault(s.get("unit"), []).append(s.get("id"))
 
-    state = {}
+    prior_values = graph_context.knowledge_estimates(kg, ("predznanje",)) if kg else {}
+
+    state, prior_state = {}, {}
     for sid, st in (learning.get("participants") or {}).items():
         if not st:
             continue
         learned = set(st.get("learned_ids", []))
         mastered_units = [u for u, ids in units.items() if ids and len(learned & set(ids)) / len(ids) >= 0.5]
+        prior = prior_values.get(sid) if kg else km.values_from_prior(st.get("prior_outcomes", []), structure)
+        prior = prior or {}
+        class_values = km.values_from_class(segments, learned)
+        prior_state[sid] = km.analyze(prior, structure)
+        known = km.analyze(km.combine(prior, class_values), structure)
         state[sid] = {
             "estimate": st.get("ratio", 0.0),
             "learned": st.get("learned", 0),
@@ -45,10 +55,12 @@ def run(data: dict) -> dict:
             "mastered_topics": [t["name"] for t in topics if t["unit"] in mastered_units],
             "learned_concepts": st.get("learned_concepts", []),
             "missed_concepts": st.get("missed_concepts", []),
-            # STANJE ZNANJA po ishodima
-            **km.analyze(km.values_from_class(segments, learned), structure),
+            # STANJE ZNANJA po ishodima (predznanje + cas)
+            "prior": prior, "class": class_values,
+            **known,
+            "new": [o for o in known["mastered"] if o not in prior_state[sid]["mastered"]],
         }
-    return {"knowledge": state, "structure": structure, "source": "cas",
+    return {"knowledge": state, "prior": prior_state, "structure": structure, "source": "cas",
             "message": "Stanje znanja (skup savladanih ishoda) procitano iz memorije simuliranih ucenika."}
 
 
@@ -62,7 +74,7 @@ def write_graph(result: dict, g):
         g.value(u, "nivoZnanja", float(st["estimate"]))
         for name in st["mastered_topics"]:
             g.link(u, "usvojioTemu", g.ref(f"Tema_{name}"))
-        write_estimates(g, sid, st.get("values", {}), "cas")
+        write_estimates(g, sid, st.get("class", {}), "cas")
 
 
 def write_estimates(g, sid: str, values: dict, source: str):

@@ -127,6 +127,7 @@ main { display: grid; grid-template-columns: 320px minmax(0, 1fr) 320px; gap: 12
 .km-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 10px 0 0; font-size: 13px; }
 .km-facts dt { color: var(--muted); }
 .km-facts dd { margin: 0; overflow-wrap: anywhere; }
+.km-facts .muted { color: var(--muted); }
 
 /* ---------- artefakti ---------- */
 .artifacts { display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 150px); overflow-y: auto; }

@@ -25,7 +25,7 @@ export function initialState() {
     total: 0,              // broj delova lekcije
     blackboard: null,      // deo lekcije koji nastavnik upravo predaje
     flights: [],           // tackice u letu (nastavnik -> ucenik)
-    knowledge: null,       // stanje znanja: {structure, class: {ucenik: stanje}, test: {ucenik: stanje}}
+    knowledge: null,       // stanje znanja: {structure, prior|class|test: {ucenik: stanje}}
     log: [],
   }
 }
@@ -153,6 +153,7 @@ function applyEvent(s, ev) {
           (ev.agent === 'knowledge_state' || ev.agent === 'objective_achievement')) {
         const which = ev.agent === 'knowledge_state' ? 'class' : 'test'
         next.knowledge = { ...(s.knowledge || {}), structure: out.structure, [which]: out.knowledge }
+        if (out.prior) next.knowledge.prior = out.prior            // predznanje (pre casa)
       }
 
       if (isArtifact(ev)) {

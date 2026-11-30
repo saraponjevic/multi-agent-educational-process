@@ -130,3 +130,20 @@ def outcome_prerequisites(kg) -> dict:
     for r in kg.query("SELECT ?i ?p WHERE { ?i :ishodImaPreduslov+ ?p } ORDER BY ?i ?p"):
         req.setdefault(_id(r["i"], "Ishod_"), []).append(_id(r["p"], "Ishod_"))
     return req
+
+
+def knowledge_estimates(kg, sources=("predznanje", "cas")) -> dict:
+    """
+    Koliko svaki ucenik zna svaki ishod, iz cvorova :ProcenaZnanja datih izvora.
+    Predznanje i cas se tretiraju ISTO - uzima se veca procena (MAX):
+        {'student_advanced': {'O1': 1.0, 'O2': 0.86}}
+    """
+    izvori = ", ".join(f'"{s}"' for s in sources)
+    out = {}
+    for r in kg.query(f"""
+        SELECT ?u ?i (MAX(?v) AS ?vr) WHERE {{
+          ?p a :ProcenaZnanja ; :zaUcenika ?u ; :zaIshod ?i ; :vrednost ?v ; :izvor ?izvor .
+          FILTER(?izvor IN ({izvori}))
+        }} GROUP BY ?u ?i"""):
+        out.setdefault(_id(r["u"], "Ucenik_"), {})[_id(r["i"], "Ishod_")] = round(float(r["vr"]), 2)
+    return out

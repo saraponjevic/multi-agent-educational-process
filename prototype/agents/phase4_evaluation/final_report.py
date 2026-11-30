@@ -103,19 +103,21 @@ def knowledge_md(inp) -> list:
         return []
     nodes = structure.get("nodes", [])
     lines = ["## 3. Stanje znanja ucenika (posle testa)", "",
-             "Stanje znanja = skup savladanih ishoda (procena >= 0.5). Procena: cas -> test.", "",
+             "Stanje znanja = skup savladanih ishoda (procena >= 0.5). Procena: predznanje -> posle casa -> test.", "",
              "**Preduslovi medju ishodima:** " +
              (", ".join(f"{e['from']} -> {e['to']}" for e in structure.get("edges", [])) or "nema"), "",
-             "| Ucenik | " + " | ".join(n["id"] for n in nodes) + " | Sledece za ucenje |",
-             "|---|" + "---|" * len(nodes) + "---|"]
+             "| Ucenik | " + " | ".join(n["id"] for n in nodes) + " | Novo naucio | Sledece za ucenje |",
+             "|---|" + "---|" * len(nodes) + "---|---|"]
     for sid, st in knowledge.items():
         cells = []
         for n in nodes:
             o = n["id"]
-            c, t = st.get("class", {}).get(o), st.get("test", {}).get(o)
+            p, c, t = st.get("prior", {}).get(o), st.get("class", {}).get(o), st.get("test", {}).get(o)
             mark = "**✓**" if o in st.get("mastered", []) else ("◐" if o in st.get("fringe", []) else "")
-            cells.append(f"{_pct(c)} → {_pct(t)} {mark}".strip())
-        lines.append(f"| {sid} | " + " | ".join(cells) + f" | {', '.join(st.get('fringe', [])) or '-'} |")
+            cells.append(f"{_pct(p)} → {_pct(c)} → {_pct(t)} {mark}".strip())
+        new = [o for o in st.get("mastered", []) if (st.get("prior", {}).get(o) or 0) < 0.5]
+        lines.append(f"| {sid} | " + " | ".join(cells) +
+                     f" | {', '.join(new) or '-'} | {', '.join(st.get('fringe', [])) or '-'} |")
     lines += ["", "✓ = savladano, ◐ = spoljna ivica (svi preduslovi savladani, sledece za ucenje)", ""]
     for sid, st in knowledge.items():
         for x in st.get("inconsistent", []):

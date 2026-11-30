@@ -11,8 +11,10 @@ Aktivnost se opisuje u config/agents.yaml:
       resource: test_generator           # NAD CIM se radi    (izlaz agenta test_generator)
 
 Engine za svakog ucesnika:
-    1. ucita ucenika iz zajednickog stanja (njegovu MEMORIJU),
-    2. pozove odgovarajucu funkciju interfejsa (receive / take_test),
+    1. ucita ucenika iz zajednickog stanja (njegovu MEMORIJU);
+       pre prvog dela casa ucenik dobija PREDZNANJE po ishodima (set_prior_outcomes),
+    2. pozove odgovarajucu funkciju interfejsa (receive / take_test);
+       za test procita IZ GRAFA koliko ucenik zna svaki ishod (predznanje + cas) i prosledi mu to,
     3. sacuva memoriju nazad u stanje,
     4. rezultat aktivnosti upise u results[<id aktivnosti>] - kao da je agent
        (zato ga sledeci agent, npr. answer_grader, dobija kao obican ulaz).
@@ -21,6 +23,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
+from agents import graph_context, knowledge_model as km
 from engine.events import emit
 from engine.invoker import say
 
@@ -33,18 +36,25 @@ def act_learn(student, resource: dict, ctx: dict) -> dict | None:
     piece = (resource or {}).get("segment")
     if not piece:
         return None
+    if ctx.get("outcome_order") is not None:
+        student.set_prior_outcomes(ctx["outcome_order"])       # predznanje - samo prvi put
     res = student.receive(piece)
     summary = student.summary()
     emit("student_learned", student=student.id, piece=piece.get("id"), concept=piece.get("concept"),
          absorbed=res["absorbed"], reason=res.get("reason"), learned=summary["learned"],
          heard=summary["heard"], phase=ctx["phase"], round=ctx["round"])
-    return {"piece": piece.get("id"), "concept": piece.get("concept"), **res, **summary}
+    return {"piece": piece.get("id"), "concept": piece.get("concept"), **res, **summary,
+            "outcome_order": ctx.get("outcome_order") or []}
 
 
 def act_take_test(student, resource: dict, ctx: dict) -> dict:
-    """Ucenik radi test (resource = izlaz test_generator-a) koristeci samo svoju memoriju."""
+    """
+    Ucenik radi test (resource = izlaz test_generator-a) koristeci samo svoje znanje.
+    Sa grafom: znanje po ishodu se CITA IZ GRAFA (procene predznanje + cas), bez grafa iz memorije.
+    """
     questions = (resource or {}).get("questions", [])
-    result = student.take_test(questions)
+    known = (ctx.get("knowledge") or {}).get(student.id)
+    result = student.take_test(questions, known)
     emit("student_answered", student=student.id, answers=result.get("answers", []),
          plan=result.get("answer_plan"), phase=ctx["phase"])
     return result
@@ -57,11 +67,21 @@ ACTIONS = {"learn": act_learn, "take_test": act_take_test}
 #  UPIS U GRAF ZNANJA (isto kao write_graph kod agenata)
 # ----------------------------------------------------------------------
 def graph_learn(result: dict, g, registry):
-    """:Ucenik_student_beginner a :Ucenik ; :profil "beginner" ."""
-    for sid in result["participants"]:
+    """
+    :Ucenik_student_beginner a :Ucenik ; :profil "beginner" .
+    PREDZNANJE (isto kao znanje sa casa, samo izvor "predznanje"):
+    :Procena_predznanje_student_advanced_O1 a :ProcenaZnanja ; :zaUcenika ... ; :zaIshod :Ishod_O1 ;
+                                            :vrednost 1.0 ; :izvor "predznanje" .
+    """
+    from agents.phase3_teaching.knowledge_state import write_estimates
+    for sid, out in result["participants"].items():
         level = registry.students[sid].params.get("level", sid)
         u = g.node("Ucenik", f"Ucenik_{sid}", label=registry.students[sid].name)
         g.value(u, "profil", level)
+        if out:
+            prior = set(out.get("prior_outcomes", []))
+            write_estimates(g, sid, {o: 1.0 if o in prior else 0.0 for o in out.get("outcome_order", [])},
+                            "predznanje")
 
 
 def graph_take_test(result: dict, g, registry):
@@ -118,6 +138,13 @@ def make_activity_node(spec, registry, phase_name: str, kg=None):
              participants=spec.participants, resource=spec.resource, iteration=iteration, round=rnd)
         start = time.perf_counter()
         ctx = {"phase": spec.phase, "round": rnd, "iteration": iteration}
+        if spec.action == "learn":
+            # redosled ishoda po preduslovima -> za predznanje ucenika (iz grafa; bez grafa iz delova casa)
+            structure = km.structure_from_graph(kg) if kg is not None else                 km.structure_from_segments((resource or {}).get("segments", []))
+            ctx["outcome_order"] = km.ordered_outcomes(structure)
+        if spec.action == "take_test" and kg is not None:
+            ctx["knowledge"] = graph_context.knowledge_estimates(kg, ("predznanje", "cas"))
+            say(f"      [test] znanje ucenika procitano iz grafa: {ctx['knowledge']}")
         try:
             students = {sid: load_student(registry, sid, state, iteration) for sid in spec.participants}
             # ucenici rade paralelno (npr. svi istovremeno pisu test)

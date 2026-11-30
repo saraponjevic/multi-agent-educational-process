@@ -37,7 +37,7 @@
 :Ucenik            a owl:Class ; rdfs:label "Ucenik (simulirani)" .
 :Odgovor           a owl:Class ; rdfs:label "Odgovor ucenika na pitanje" .
 :ProcenaZnanja     a owl:Class ; rdfs:label "Procena znanja" ;
-                   rdfs:comment "Koliko ucenik zna jedan ishod (0-1), iz jednog izvora dokaza (cas ili test). STANJE ZNANJA ucenika = skup ishoda koje je savladao." .
+                   rdfs:comment "Koliko ucenik zna jedan ishod (0-1), iz jednog izvora dokaza (predznanje, cas ili test). STANJE ZNANJA ucenika = skup ishoda koje je savladao." .
 
 # Sam sistem je takodje opisan u grafu (ko je koji agent i sta sme da upisuje)
 :Agent             a owl:Class ; rdfs:label "Agent" .
@@ -141,7 +141,7 @@
 :vrednost          a owl:DatatypeProperty ; rdfs:domain :ProcenaZnanja ; rdfs:range xsd:decimal ;
                    rdfs:comment "Procena 0-1: deo usvojenih delova casa, odnosno deo osvojenih poena na testu za taj ishod." .
 :izvor             a owl:DatatypeProperty ; rdfs:domain :ProcenaZnanja ; rdfs:range xsd:string ;
-                   rdfs:comment "Odakle je dokaz: cas | test" .
+                   rdfs:comment "Odakle je dokaz: predznanje | cas | test" .
 :obrazlozenje      a owl:DatatypeProperty ; rdfs:domain :Odgovor ; rdfs:range xsd:string .
 :ciljnaGrupa       a owl:DatatypeProperty ; rdfs:domain :Kurs ; rdfs:range xsd:string .
 :verzija           a owl:DatatypeProperty ; rdfs:range xsd:integer ;

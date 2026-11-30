@@ -4,7 +4,7 @@ import { studentLabel } from '../simulation/labels.js'
 // STANJE ZNANJA UCENIKA nad GRAFOM PREDUSLOVA (struktura znanja).
 //   cvor  = nastavni ishod, strelica A -> B = A je preduslov za B
 //   boja  = stanje izabranog ucenika:  zeleno savladano · narandzasto sledece za ucenje (spoljna ivica) · sivo ostalo
-//   broj  = procena 0-100% (posle casa ili posle testa)
+//   broj  = procena 0-100% (predznanje, posle casa = predznanje + cas, ili posle testa)
 // Podaci stizu iz agenata knowledge_state (faza 3) i objective_achievement (faza 4).
 
 const NODE_W = 132
@@ -53,7 +53,8 @@ export function KnowledgeMap({ system, knowledge }) {
     )
   }
 
-  const sources = ['class', 'test'].filter((k) => knowledge[k])
+  const SOURCE_NAMES = { prior: 'predznanje', class: 'posle časa', test: 'posle testa' }
+  const sources = ['prior', 'class', 'test'].filter((k) => knowledge[k])
   const src = sources.includes(source) ? source : sources.at(-1)
   const byStudent = knowledge[src] || {}
   const ids = Object.keys(byStudent)
@@ -63,6 +64,8 @@ export function KnowledgeMap({ system, knowledge }) {
   const { pos, width, height } = layout(nodes)
   const text = Object.fromEntries(nodes.map((n) => [n.id, n.text]))
   const list = (xs) => (xs?.length ? xs.join(', ') : '—')
+  const priorMastered = knowledge.prior?.[sid]?.mastered || []
+  const newlyLearned = src === 'prior' ? null : (st?.mastered || []).filter((o) => !priorMastered.includes(o))
 
   return (
     <section className="panel">
@@ -78,7 +81,7 @@ export function KnowledgeMap({ system, knowledge }) {
         <div className="seg" role="group" aria-label="Izvor procene">
           {sources.map((k) => (
             <button key={k} className={k === src ? '' : 'ghost'} onClick={() => setSource(k)}>
-              {k === 'class' ? 'posle časa' : 'posle testa'}
+              {SOURCE_NAMES[k]}
             </button>
           ))}
         </div>
@@ -128,6 +131,11 @@ export function KnowledgeMap({ system, knowledge }) {
       {st && (
         <dl className="km-facts">
           <dt>Stanje znanja</dt><dd>{`{ ${st.mastered?.join(', ') || ''} }`}</dd>
+          {newlyLearned && (
+            <>
+              <dt>Novo naučio</dt><dd>{list(newlyLearned)} <span className="muted">(predznanje: {list(priorMastered)})</span></dd>
+            </>
+          )}
           <dt>Sledeće za učenje</dt>
           <dd>{st.fringe?.length ? st.fringe.map((o) => `${o} – ${text[o] || ''}`).join(' · ') : 'sve je savladano'}</dd>
           {st.inconsistent?.length > 0 && (

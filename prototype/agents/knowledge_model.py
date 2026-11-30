@@ -163,3 +163,24 @@ def analyze(values: dict, structure: dict) -> dict:
     return {"values": {o: values[o] for o in ids if o in values},
             "mastered": mastered, "fringe": fringe,
             "inconsistent": inconsistent, "missing": missing}
+
+
+def ordered_outcomes(structure: dict) -> list:
+    """Ishodi redom po preduslovima (prvo oni bez preduslova). Prvih k uvek cini ispravno stanje znanja."""
+    return [n["id"] for n in sorted(structure["nodes"],
+                                    key=lambda n: (n.get("level", 0), n.get("unit") or 0, n["id"]))]
+
+
+def values_from_prior(prior_outcomes: list, structure: dict) -> dict:
+    """Predznanje kao procene: 1.0 za ishode koje zna pre casa, 0.0 za ostale."""
+    known = set(prior_outcomes)
+    return {o: 1.0 if o in known else 0.0 for o in ordered_outcomes(structure)}
+
+
+def combine(*values: dict) -> dict:
+    """Predznanje i cas se tretiraju isto: za svaki ishod uzima se veca procena."""
+    out = {}
+    for v in values:
+        for o, x in v.items():
+            out[o] = max(out.get(o, 0.0), x)
+    return out

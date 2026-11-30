@@ -10,7 +10,7 @@ STATUS: pravi agent bez LLM-a. Radi na dva nivoa:
 2) SVAKI UCENIK - STANJE ZNANJA POSLE TESTA (agents/knowledge_model.py).
    Isti upit, ali grupisan po uceniku i ishodu - to je primena Q-MATRICE (pitanje -> ishod):
        procena(ucenik, ishod) = poeni ucenika na pitanjima za taj ishod / max poena
-   Konacna procena: test (ako ima pitanja za taj ishod), inace procena sa casa.
+   Konacna procena: test (ako ima pitanja za taj ishod), inace procena posle casa (predznanje + cas).
    Upis: :Procena_test_<ucenik>_<ishod> a :ProcenaZnanja ; :izvor "test" ...
          :Ucenik_<id> :savladaoIshod :Ishod_<id>   (konacno stanje znanja)
 """
@@ -56,10 +56,12 @@ def run(data: dict) -> dict:
     class_knowledge = class_state.get("knowledge", {})
     students = {}
     for sid in sorted(set(test_values) | set(class_knowledge)):
-        cas = (class_knowledge.get(sid) or {}).get("values", {})
+        before = class_knowledge.get(sid) or {}
+        cas = before.get("values", {})                # posle casa = predznanje + cas
         test = test_values.get(sid, {})
         final = {**cas, **test}                       # test ima prednost nad casom
-        students[sid] = {"class": cas, "test": test, **km.analyze(final, structure)}
+        students[sid] = {"prior": before.get("prior", {}), "class": cas, "test": test,
+                         **km.analyze(final, structure)}
         print(f"      [stanje znanja] {sid}: savladao {students[sid]['mastered'] or '-'}, "
               f"sledece {students[sid]['fringe'] or '-'}")
 

@@ -37,6 +37,8 @@ random_seed: 42
 #   description           - ko je ucenik (LLM ga "glumi" na testu)
 #   prior_knowledge       - sta zna PRE casa (pocetna memorija)
 #   learning_probability  - sansa da usvoji jedan deo lekcije koji nastavnik isporuci (0-1)
+#   prior_outcomes_share  - PREDZNANJE po ishodima: koji udeo ishoda kursa zna vec pre casa (0-1);
+#                           zna PRVE ishode po redosledu preduslova (opste - radi za svaku oblast)
 student_profiles:
   beginner:
     description: >
@@ -44,15 +46,18 @@ student_profiles:
       Nesiguran je i daje kratke, delimicno netacne odgovore.
     prior_knowledge: ["osnove programiranja u Python-u"]
     learning_probability: 0.45
+    prior_outcomes_share: 0
   intermediate:
     description: >
       Srednji nivo. Cuo je za masinsko ucenje i razume osnovnu ideju,
       ali greska u detaljima (npr. podela na trening i test skup, metrike).
     prior_knowledge: ["osnove programiranja u Python-u", "osnovna ideja masinskog ucenja"]
     learning_probability: 0.7
+    prior_outcomes_share: 0.25
   advanced:
     description: >
       Napredni. Vec je samostalno trenirao jednostavne modele.
       Odgovara tacno i precizno.
     prior_knowledge: ["Python", "biblioteka scikit-learn", "trening i test skup"]
     learning_probability: 0.9
+    prior_outcomes_share: 0.5
