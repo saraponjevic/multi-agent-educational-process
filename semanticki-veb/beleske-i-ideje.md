@@ -188,3 +188,23 @@ Graf preduslova je deo tog grafa, ne poseban graf.
 - predznanje vezati za ishode, da se vidi šta je učenik *novo* naučio,
 - adaptacija da stvarno menja nastavu (nastavnik ponovo predaje ishod tom učeniku).
 
+---
+
+## Agenti koji čitaju iz grafa
+
+Izlaz jedne faze se kao ulaz sledeće ne prosleđuje kao tekst (JSON), nego ga agent sam čita iz grafa SPARQL upitom (`agents/graph_context.py`).
+
+| Faza | Agent | Šta čita iz grafa | Ko je to upisao |
+|---|---|---|---|
+| 1 | Strukturiranje nastavnog plana | ishodi sa kompetencijom, nivoom (Blum) i pokazateljem | agenti za kompetencije, ishode i pokazatelje |
+| 1 | Validacija kurikuluma | SPARQL pravila: ishod bez kompetencije, bez pokazatelja, bez jedinice, ciklus preduslova | faza 1 |
+| 2 | Generisanje lekcija | plan: jedinice, teme, preduslovi tema, ishodi, pokazatelji | faza 1 |
+| 2 | Generisanje zadataka | ishodi + lekcije sa temama | faza 1 i 2 |
+| 3 | Nastavnik | lekcije sa jedinicama, temama i ishodima | faza 2 |
+| 3 | Stanje znanja | teme, jedinice, ishodi i preduslovi (`imaPreduslov+`), iz njih izvodi preduslove među ishodima | faza 1 |
+| 4 | Generisanje testa | ishodi + lekcije | faza 1 i 2 |
+| 4 | Ocenjivanje odgovora | pitanja (ishod, očekivani odgovor) i odgovori učenika | test i polaganje testa |
+| 4 | Ostvarenost ishoda | odgovor → pitanje → ishod (poeni), za razred i po učeniku (Q-matrica) | ocenjivač + faza 1 |
+| 4 | Evaluacija kurikuluma | sva SPARQL pravila nad celim grafom | svi agenti |
+| 4 | Adaptivno prilagođavanje | `savladaoIshod`, spoljna ivica (`spoljna_ivica.rq`), `ishodImaPreduslov+` | stanje znanja + ostvarenost ishoda |
+
