@@ -146,10 +146,42 @@ U kodu bi se menjao samo `engine/llm.py`.
 >
 > Druga svrha je kontrola kvaliteta: 8 SPARQL pravila, i svako zna koji agent je odgovoran,
 > pa povratna sprega zna u koju fazu da vrati tok.
->
 > Samo desetak agenata zove LLM. Već sam udarila u limit tokena, a graf tu pomaže
 > jer agentu mogu da dam samo deo grafa koji mu treba.
 >
 > Da graf ne bi bio na silu, predlažem da preduslovi iz grafa utiču na to koliko lako učenik usvaja temu
 > i da dorada bude ciljana.
+
+
+---
+## Stanje znanja učenika
+
+**Ideja:** znanje učenika je **skup nastavnih ishoda koje je savladao** (stanje znanja), npr. {O1, O2}.
+Ne čuvam samo tačno/netačno ni jedan broj, nego *šta* tačno zna.
+
+**Kako se računa:**
+1. **Dokaz** – posle časa: koje delove lekcije je usvojio; posle testa: poeni na pitanjima.
+2. **Q-matrica** – svako pitanje i svaki deo lekcije su vezani za ishod koji proveravaju.
+3. **Procena 0–1** za svaki par učenik + ishod; ishod je savladan ako je procena ≥ 0.5.
+   Test ima prednost nad časom.
+
+**Uloga grafa:** u grafu postoje preduslovi među ishodima (`ishodImaPreduslov`), izvedeni iz
+preduslova među temama. Iz preduslova i stanja znanja dobijam:
+- **sledeće za učenje** (spoljna ivica, teorija prostora znanja): nesavladan ishod čiji su svi preduslovi savladani,
+- **sumnjive rezultate**: ishod savladan bez preduslova → verovatno pogađanje.
+
+**Gde se čuva:** u istom zajedničkom grafu, bez novog grafa. Novi čvorovi `ProcenaZnanja`
+(učenik, ishod, vrednost, izvor čas/test) i veza `Ucenik savladaoIshod Ishod`.
+Graf preduslova je deo tog grafa, ne poseban graf.
+
+**Agenti:**
+- agent za stanje znanja (faza 3) – procene posle časa,
+- agent za ostvarenost ishoda (faza 4) – procene posle testa, po učeniku i za razred,
+- agent za adaptivno prilagođavanje (faza 4) – za svakog učenika predlaže šta je sledeće.
+
+
+**Dalje:**
+- preduslovi su zasad lanac (svaka jedinica zahteva prethodnu) – LLM da navede prave preduslove,
+- predznanje vezati za ishode, da se vidi šta je učenik *novo* naučio,
+- adaptacija da stvarno menja nastavu (nastavnik ponovo predaje ishod tom učeniku).
 
