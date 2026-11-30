@@ -23,7 +23,7 @@ def run(data: dict) -> dict:
 
     if phases_with_problems:
         return_to = min(phases_with_problems, key=order.index)
-        reason = f"graf znanja: {len(violations)} prekrsenih pravila"
+        reason = f"graf znanja: {len(violations)} prekrsenih pravila - " +             "; ".join(v.get("poruka", "") for v in violations[:3])
     elif score < threshold:
         return_to = "content_creation"
         reason = f"ocena kvaliteta {score} < {threshold}"

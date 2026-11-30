@@ -328,7 +328,7 @@ agents:
     type: local
     function: "agents.phase4_evaluation.optimizer"
     requires: [quality_evaluator, answer_grader, error_analysis, curriculum_evaluation, adaptive_adjustment]
-    optional: [material_quality_check]
+    optional: [material_quality_check, objective_achievement]   # uspeh po ishodu -> ciljana dorada
 
   - id: feedback_manager
     name: "Agent za upravljanje povratnom spregom"

@@ -122,7 +122,9 @@ Vrati JSON: {{"answers": [{{"question_id": "T1", "answer": "..."}}]}}"""
                                 for q in questions]}
         profile = self.params.get("description", self.level)
         result = ask_json(SYSTEM.format(profile=profile), user, fallback)
-        return {"answers": result.get("answers", []), "answer_plan": plan,
+        # model ponekad u listu ubaci i nesto sto nije odgovor (npr. prazan tekst "") - to odbacujemo
+        answers = [a for a in (result.get("answers") or []) if isinstance(a, dict) and a.get("question_id")]
+        return {"answers": answers, "answer_plan": plan,
                 "knowledge_used": knowledge or {o: self.coverage(o) for o in {q.get("outcome") for q in questions}},
                 "_source": result.get("_source")}
 

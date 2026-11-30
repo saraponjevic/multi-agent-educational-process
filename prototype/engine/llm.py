@@ -11,6 +11,7 @@ Agent koristi samo jednu funkciju:
     ask_json(system, user, fallback)  -> dict
 """
 import json
+import random
 import os
 import re
 import threading
@@ -46,6 +47,14 @@ TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.7"))
 MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))
 TIMEOUT = int(os.getenv("LLM_TIMEOUT", "300"))                  # sekundi cekanja na odgovor
 REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT", "").strip()  # npr. "low" = manje "razmisljanja", brzi odgovor
+# Najvise tokena u ODGOVORU (prazno = podrazumevano kod servisa). Groq besplatni nivo racuna
+# velicinu zahteva kao  prompt + max_tokens  i odbija sve preko limita u minuti (npr. 8000 TPM).
+MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "0") or 0) or None
+# Koliko puta najvise cekamo kad servis javi da je potrosen limit tokena u minuti (429).
+RATE_LIMIT_RETRIES = int(os.getenv("LLM_RATE_LIMIT_RETRIES", "8"))
+# JSON rezim (response_format): servis garantuje ispravan JSON (npr. pravilno "pobegnute" navodnike u kodu).
+# Ako ga servis/model ne podrzava, automatski se iskljucuje.
+_json_mode = {"on": os.getenv("LLM_JSON_MODE", "true").lower() == "true"}
 
 # Besplatni nalozi imaju ogranicenje broja zahteva u minuti,
 # pa ne saljemo previse zahteva istovremeno.
@@ -67,31 +76,83 @@ def _extract_json(text: str) -> dict:
     return json.loads(text[start:end + 1])
 
 
-def _chat(messages: list) -> str:
-    payload = {"model": MODEL, "messages": messages, "temperature": TEMPERATURE}
-    if REASONING_EFFORT:
-        payload["reasoning_effort"] = REASONING_EFFORT
-    body = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        f"{BASE_URL}/chat/completions",
-        data=body,
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {API_KEY}",
-            "User-Agent": "sotis-multiagent/1.0",
-        },
-        method="POST",
-    )
-    for attempt in range(MAX_RETRIES + 1):
+def _fit_max_tokens(details: str, messages: list, current: int | None) -> int | None:
+    """
+    Greska 413 "Request too large ... Limit 8000, Requested 8919": zahtev (prompt + max_tokens) je veci
+    od limita servisa. Vraca manji max_tokens tako da zahtev stane, ili None ako ni to ne pomaze.
+    """
+    m = re.search(r"Limit\s+(\d+),\s*Requested\s+(\d+)", details)
+    if not m:
+        return None
+    limit, requested = int(m.group(1)), int(m.group(2))
+    if current:                                   # znamo koliko je bilo -> smanji za visak
+        new = current - (requested - limit) - 300
+    else:                                         # servis je uzeo svoj podrazumevani -> procena prompta
+        prompt_tokens = sum(len(x["content"]) for x in messages) // 3
+        new = limit - prompt_tokens - 300
+    return new if new >= 1000 else None
+
+
+def _chat(messages: list, json_mode: bool = False) -> tuple[str, str]:
+    """Vraca (tekst odgovora, finish_reason). finish_reason == "length" -> odgovor je ODSECEN."""
+    max_tokens = MAX_TOKENS
+    rate_waits = 0                     # cekanja zbog limita tokena u minuti (429) se broje posebno
+    attempt = -1
+    while True:
+        attempt += 1
+        payload = {"model": MODEL, "messages": messages, "temperature": TEMPERATURE}
+        if REASONING_EFFORT:
+            payload["reasoning_effort"] = REASONING_EFFORT
+        if max_tokens:
+            payload["max_tokens"] = max_tokens
+        if json_mode and _json_mode["on"]:
+            payload["response_format"] = {"type": "json_object"}
+        req = urllib.request.Request(
+            f"{BASE_URL}/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {API_KEY}",
+                "User-Agent": "sotis-multiagent/1.0",
+            },
+            method="POST",
+        )
         try:
             with _parallel_limit, urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            return data["choices"][0]["message"]["content"]
+            choice = data["choices"][0]
+            return choice["message"]["content"] or "", choice.get("finish_reason") or ""
         except urllib.error.HTTPError as e:
             details = e.read().decode("utf-8", errors="ignore")[:300]
+            if e.code == 400 and "response_format" in details and _json_mode["on"]:
+                print("      (LLM: servis ne podrzava JSON rezim - nastavljam bez njega)", flush=True)
+                _json_mode["on"] = False
+                continue
+            if e.code == 400 and "json_validate_failed" in details and attempt < MAX_RETRIES:
+                print("      (LLM: model je napravio neispravan JSON - pokusavam ponovo)", flush=True)
+                continue
             if "quota" in details.lower() and "perday" in details.lower().replace(" ", "").replace("_", ""):
                 raise RuntimeError("LLM: potrosena DNEVNA kvota besplatnog naloga - probaj sutra ili promeni servis/model")
-            if e.code in (429, 500, 502, 503) and attempt < MAX_RETRIES:
+            if e.code == 413 and attempt < MAX_RETRIES:
+                smaller = _fit_max_tokens(details, messages, max_tokens)
+                if smaller:
+                    print(f"      (LLM: zahtev prevelik za limit servisa, smanjujem duzinu odgovora na "
+                          f"{smaller} tokena i pokusavam ponovo)", flush=True)
+                    max_tokens = smaller
+                    continue
+            if e.code == 429 and rate_waits < RATE_LIMIT_RETRIES:
+                # limit tokena u minuti: cekamo TACNO koliko servis kaze ("try again in 21.765s"),
+                # + malo nasumicno da paralelni ucenici ne krenu opet u istoj sekundi
+                m = re.search(r"try again in ([\d.]+)s", details)
+                header = e.headers.get("retry-after") if e.headers else None
+                wait = float(m.group(1)) if m else float(header) if header else 15.0 * (rate_waits + 1)
+                wait = round(wait + 1 + random.uniform(0, 3), 1)
+                rate_waits += 1
+                print(f"      (LLM: limit tokena u minuti, cekam {wait}s pa pokusavam ponovo "
+                      f"[{rate_waits}/{RATE_LIMIT_RETRIES}])", flush=True)
+                time.sleep(wait)
+                continue
+            if e.code in (500, 502, 503) and attempt < MAX_RETRIES:
                 wait = 10 * (attempt + 1)      # 10s, 20s, 30s...
                 print(f"      (LLM: greska {e.code}, cekam {wait}s pa pokusavam ponovo)", flush=True)
                 time.sleep(wait)
@@ -107,7 +168,7 @@ def test_connection():
         return
     start = time.perf_counter()
     try:
-        answer = _chat([{"role": "user", "content": "Odgovori samo jednom recju: zdravo"}])
+        answer, _ = _chat([{"role": "user", "content": "Odgovori samo jednom recju: zdravo"}])
         print(f"OK - model je odgovorio za {time.perf_counter() - start:.1f}s: {answer.strip()[:100]}")
     except Exception as e:
         print(f"GRESKA posle {time.perf_counter() - start:.1f}s: {e}")
@@ -127,15 +188,19 @@ def ask_json(system: str, user: str, fallback: dict) -> dict:
         {"role": "system", "content": system + "\n\nOdgovori ISKLJUCIVO validnim JSON objektom, bez dodatnog teksta."},
         {"role": "user", "content": user},
     ]
-    text = _chat(messages)
-    try:
-        result = _extract_json(text)
-    except Exception:
-        # jedan pokusaj popravke: zamolimo model da vrati samo JSON
-        messages += [{"role": "assistant", "content": text},
-                     {"role": "user", "content": "To nije bio validan JSON. Vrati ISKLJUCIVO JSON objekat."}]
-        result = _extract_json(_chat(messages))
-    return {**result, "_source": f"llm:{MODEL}"}
+    error = None
+    for _ in range(2):      # ako JSON ne valja, isto pitanje JOS JEDNOM ispocetka (ne saljemo nazad
+        text, finish = _chat(messages, json_mode=True)   # pokvaren odgovor - to bi udvostrucilo tokene)
+        try:
+            return {**_extract_json(text), "_source": f"llm:{MODEL}"}
+        except Exception as e:
+            error = e
+            if finish == "length":
+                raise RuntimeError(
+                    "LLM: odgovor je ODSECEN (dostignuta najveca duzina odgovora) pa JSON nije potpun. "
+                    "Povecaj ili obrisi LLM_MAX_TOKENS u .env, ili smanji obim zadatka.")
+            print(f"      (LLM: odgovor nije ispravan JSON ({e}) - pokusavam ponovo)", flush=True)
+    raise RuntimeError(f"LLM: model dva puta nije vratio ispravan JSON: {error}")
 
 
 def to_text(obj) -> str:

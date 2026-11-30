@@ -88,6 +88,8 @@ def graph_take_test(result: dict, g, registry):
     """:Odgovor_student_beginner_T1 a :Odgovor ; :odUcenika :Ucenik_student_beginner ; :naPitanje :Pitanje_T1 ."""
     for sid, out in result["participants"].items():
         for a in (out or {}).get("answers", []):
+            if not isinstance(a, dict):        # zastita: odgovor mora biti {"question_id", "answer"}
+                continue
             o = g.node("Odgovor", f"Odgovor_{sid}_{a.get('question_id')}")
             g.link(o, "odUcenika", g.ref(f"Ucenik_{sid}"))
             g.link(o, "naPitanje", g.ref(f"Pitanje_{a.get('question_id')}"))
