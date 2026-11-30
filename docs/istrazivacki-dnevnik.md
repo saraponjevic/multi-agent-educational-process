@@ -87,3 +87,16 @@ Detaljnije istraživanje **arhitektura multiagentskih sistema**, kao i identifik
 - Svako pokretanje se čuva i može se kasnije reprodukovati.
 
 ---
+
+
+## Nedelja 6
+
+**Period:** 25.11.2026 – 01.12.2026.
+
+### Sugestije profesora
+
+- Predznanje i naučeno na času treba tretirati isto. Oba su deo memorije učenika. Predznanje je samo dobijeno unapred, a ostalo nastaje tokom časa.
+- Polaganje testa treba da koristi celu memoriju. Aktivnost uzme znanje učenika i pitanje i odgovara u skladu s tim: „on zna to i to, pa u skladu s tim odgovori”. Iz toga se dobijaju rezultati testa.
+- Materijal za fazu 3 -ručno je napravljen. Sledeći korak je da agenti iz faza 1 i 2, uz dobra uputstva, sami naprave sličan materijal, pa da uporedim ručni i generisani.
+- Generalizacija na druge oblasti. Sve što je zakucano za klasifikaciju treba da postane generičko. Potreban je agent generator učenika: od ranije faze dobije domen i napravi raznorodne učenike za taj domen (sa udelom boljih i slabijih). Proba: ulaz iz potpuno druge oblasti, npr. hemija.
+Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaju jednostavno, a otvorena pitanja i kod ocenjuje LLM.
