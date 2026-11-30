@@ -4,9 +4,9 @@ PREFIX :     <http://example.org/kurikulum#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
 SELECT ?ucenik ?ishod ?naziv WHERE {
-  ?u a :Ucenik . ?i a :NastavniIshod ; rdfs:label ?naziv .
-  FILTER NOT EXISTS { ?u :savladaoIshod ?i }
-  FILTER NOT EXISTS { ?i :ishodImaPreduslov+ ?p . FILTER NOT EXISTS { ?u :savladaoIshod ?p } }
+  ?u a :Ucenik . ?ishod a :NastavniIshod ; rdfs:label ?naziv .
+  FILTER NOT EXISTS { ?u :savladaoIshod ?ishod }
+  FILTER NOT EXISTS { ?ishod :ishodImaPreduslov+ ?p . FILTER NOT EXISTS { ?u :savladaoIshod ?p } }
   BIND(STRAFTER(STR(?u), "#Ucenik_") AS ?ucenik)
 }
 ORDER BY ?ucenik ?ishod

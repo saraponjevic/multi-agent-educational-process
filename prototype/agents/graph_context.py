@@ -84,3 +84,49 @@ def topics(kg) -> list:
           ?j :sadrziTemu ?t ; :redniBroj ?rb . ?t rdfs:label ?naziv .
         } ORDER BY ?rb""")
     return [{"node": r["t"], "name": r["naziv"], "unit": r["rb"]} for r in rows]
+
+
+# ----------------------------------------------------------------------
+#  STANJE ZNANJA UCENIKA (upisuju ga agenti za stanje znanja i za ostvarenost ishoda)
+# ----------------------------------------------------------------------
+def _query_file(kg, name: str) -> list:
+    """Pokrece upit iz knowledge/upiti/<name>.rq - isti upit koji se pokrece i sa  python kg_query.py."""
+    from pathlib import Path
+    text = (Path(__file__).parent.parent / "knowledge" / "upiti" / f"{name}.rq").read_text(encoding="utf-8")
+    return kg.query(text)
+
+
+def knowledge_states(kg) -> dict:
+    """
+    Stanje znanja svakog ucenika, procitano iz grafa:
+        {'student_beginner': {'mastered': ['O1'], 'fringe': ['O2'], 'inconsistent': [...]}}
+    mastered      - :Ucenik :savladaoIshod :Ishod
+    fringe        - SPOLJNA IVICA (upit knowledge/upiti/spoljna_ivica.rq): nije savladao, a svi preduslovi jesu
+    inconsistent  - savladao, a neki preduslov (posredno, :ishodImaPreduslov+) nije
+    """
+    states = {_id(r["u"], "Ucenik_"): {"mastered": [], "fringe": [], "inconsistent": []}
+              for r in kg.query("SELECT ?u WHERE { ?u a :Ucenik } ORDER BY ?u")}
+    for r in kg.query("SELECT ?u ?i WHERE { ?u :savladaoIshod ?i } ORDER BY ?u ?i"):
+        states.setdefault(_id(r["u"], "Ucenik_"), {"mastered": [], "fringe": [], "inconsistent": []}) \
+            ["mastered"].append(_id(r["i"], "Ishod_"))
+    for r in _query_file(kg, "spoljna_ivica"):
+        if r["ucenik"] in states:
+            states[r["ucenik"]]["fringe"].append(_id(r["ishod"], "Ishod_"))
+    missing = {}
+    for r in kg.query("""
+        SELECT ?u ?i ?p WHERE {
+          ?u :savladaoIshod ?i . ?i :ishodImaPreduslov+ ?p .
+          FILTER NOT EXISTS { ?u :savladaoIshod ?p }
+        } ORDER BY ?u ?i ?p"""):
+        missing.setdefault((_id(r["u"], "Ucenik_"), _id(r["i"], "Ishod_")), []).append(_id(r["p"], "Ishod_"))
+    for (sid, oid), ps in missing.items():
+        states[sid]["inconsistent"].append({"outcome": oid, "missing": ps})
+    return states
+
+
+def outcome_prerequisites(kg) -> dict:
+    """Svi preduslovi svakog ishoda (posredno, :ishodImaPreduslov+): {'O3': ['O1', 'O2']}"""
+    req = {}
+    for r in kg.query("SELECT ?i ?p WHERE { ?i :ishodImaPreduslov+ ?p } ORDER BY ?i ?p"):
+        req.setdefault(_id(r["i"], "Ishod_"), []).append(_id(r["p"], "Ishod_"))
+    return req
