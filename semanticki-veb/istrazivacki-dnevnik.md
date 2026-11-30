@@ -71,13 +71,21 @@
 
 **28.11.2026. – Stanje znanja učenika u grafu znanja + agent za adaptivno prilagođavanje + predznanje**
 
+#### Predstavljanje znanja učenika
 - Znanje učenika predstavljam kao **stanje znanja**: skup nastavnih ishoda koje je savladao (teorija prostora znanja).
-- Preko **Q-matrice** (pitanje / deo lekcije → ishod) za svakog učenika i ishod računam procenu 0–1, posle časa i posle testa. Ishod je savladan ako je procena ≥ 0.5.
-- Predznanje učenika je predstavljeno isto kao znanje sa časa, kao procena po ishodima u grafu (izvor „predznanje”). Tako se vidi i šta je učenik novo naučio.
+- Preko **Q-matrice** (veze pitanje / deo lekcije → ishod, u grafu `proveravaIshod`) za svakog učenika i ishod računam procenu 0–1, posle časa i posle testa. Ishod je savladan ako je procena ≥ 0.5.
+- **Predznanje** je predstavljeno isto kao znanje sa časa, kao procena po ishodima (izvor „predznanje”), pa se vidi i šta je učenik **novo naučio**.
+
+#### Graf znanja
 - Stanje znanja je u **istom zajedničkom grafu**. U ontologiju sam dodala klasu `ProcenaZnanja` i veze `savladaoIshod` i `ishodImaPreduslov`.
 - Preduslovi među ishodima se izvode iz preduslova među temama. Iz njih se dobija šta je učeniku **sledeće za učenje** (spoljna ivica).
 - Dodala sam SPARQL upite `stanje_znanja.rq` i `spoljna_ivica.rq`.
-- Agenti za stanje znanja, ostvarenost ishoda i adaptivno prilagođavanje sada čitaju podatke direktno iz grafa (SPARQL), a ne kao JSON od prethodnog agenta. Agent za adaptivno prilagođavanje preko upita za spoljnu ivicu predlaže svakom učeniku sledeći ishod.
+
+#### Agenti
+- Agenti za stanje znanja, ostvarenost ishoda i adaptivno prilagođavanje čitaju podatke direktno iz grafa (SPARQL), a ne kao JSON od prethodnog agenta.
+- Agent za adaptivno prilagođavanje preko upita za spoljnu ivicu predlaže svakom učeniku sledeći ishod.
 - Aktivnost polaganja testa čita znanje učenika iz grafa (predznanje + čas), pa učenik odgovara u skladu sa onim što zna.
+- **Dorada je ciljana:** optimizator iz prekršenih pravila grafa i iz stanja znanja određuje koje ishode treba doraditi i agentima za lekcije i zadatke šalje konkretnu primedbu za te ishode.
+
+#### Prikaz
 - Stanje znanja je prikazano u aplikaciji (graf preduslova obojen po učeniku: predznanje / posle časa / posle testa) i u završnom izveštaju.
-- Dorada je sada ciljana: optimizator iz prekršenih pravila grafa i iz stanja znanja učenika određuje koje ishode treba doraditi, i agentima za lekcije i zadatke šalje konkretnu primedbu za te ishode
