@@ -170,6 +170,9 @@ preduslova među temama. Iz preduslova i stanja znanja dobijam:
 - **sledeće za učenje** (spoljna ivica, teorija prostora znanja): nesavladan ishod čiji su svi preduslovi savladani,
 - **sumnjive rezultate**: ishod savladan bez preduslova → verovatno pogađanje.
 
+Ovaj deo grafa mi služi da vidim šta je učenik spreman sledeće da nauči: ishod koji nije savladao, a čije preduslove jeste. To je osnova za adaptivnost, jer agent za adaptivno prilagođavanje na osnovu toga predlaže svakom učeniku dalji tok učenja
+
+
 **Gde se čuva:** u istom zajedničkom grafu, bez novog grafa. Novi čvorovi `ProcenaZnanja`
 (učenik, ishod, vrednost, izvor čas/test) i veza `Ucenik savladaoIshod Ishod`.
 Graf preduslova je deo tog grafa, ne poseban graf.
