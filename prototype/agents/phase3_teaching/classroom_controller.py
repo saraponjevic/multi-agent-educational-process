@@ -9,4 +9,4 @@ from agents.common import hello
 
 
 def run(data: dict) -> dict:
-    return hello(data, "agent za upravljanje ucionicom (Classroom Controller)", order=['teacher', 'student_beginner', 'student_intermediate', 'student_advanced'])
+    return hello(data, "agent za upravljanje ucionicom (Classroom Controller)", order=['teacher', 'ucenici (svi koje je napravio generator ucenika)'])

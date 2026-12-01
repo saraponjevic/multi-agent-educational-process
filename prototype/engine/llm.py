@@ -47,6 +47,9 @@ TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.7"))
 MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))
 TIMEOUT = int(os.getenv("LLM_TIMEOUT", "300"))                  # sekundi cekanja na odgovor
 REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT", "").strip()  # npr. "low" = manje "razmisljanja", brzi odgovor
+# MANJI MODEL za sporedne poslove (prazno = svi agenti koriste glavni model). Isti servis (LLM_BASE_URL).
+SMALL_MODEL = os.getenv("LLM_SMALL_MODEL", "").strip()
+SMALL_REASONING_EFFORT = os.getenv("LLM_SMALL_REASONING_EFFORT", REASONING_EFFORT).strip()
 # Najvise tokena u ODGOVORU (prazno = podrazumevano kod servisa). Groq besplatni nivo racuna
 # velicinu zahteva kao  prompt + max_tokens  i odbija sve preko limita u minuti (npr. 8000 TPM).
 MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "0") or 0) or None
@@ -64,7 +67,8 @@ _parallel_limit = threading.Semaphore(int(os.getenv("LLM_MAX_PARALLEL", "2")))
 def describe() -> str:
     if not ENABLED:
         return "LLM: ISKLJUCEN (mock rezim - agenti vracaju hello world podatke)"
-    return f"LLM: UKLJUCEN  model={MODEL}  adresa={BASE_URL}"
+    small = f"  manji model (sporedni poslovi)={SMALL_MODEL}" if SMALL_MODEL and SMALL_MODEL != MODEL else ""
+    return f"LLM: UKLJUCEN  model={MODEL}{small}  adresa={BASE_URL}"
 
 
 def _extract_json(text: str) -> dict:
@@ -93,16 +97,18 @@ def _fit_max_tokens(details: str, messages: list, current: int | None) -> int | 
     return new if new >= 1000 else None
 
 
-def _chat(messages: list, json_mode: bool = False) -> tuple[str, str]:
+def _chat(messages: list, json_mode: bool = False, model: str | None = None,
+          effort: str | None = None) -> tuple[str, str]:
     """Vraca (tekst odgovora, finish_reason). finish_reason == "length" -> odgovor je ODSECEN."""
     max_tokens = MAX_TOKENS
     rate_waits = 0                     # cekanja zbog limita tokena u minuti (429) se broje posebno
     attempt = -1
     while True:
         attempt += 1
-        payload = {"model": MODEL, "messages": messages, "temperature": TEMPERATURE}
-        if REASONING_EFFORT:
-            payload["reasoning_effort"] = REASONING_EFFORT
+        payload = {"model": model or MODEL, "messages": messages, "temperature": TEMPERATURE}
+        effort_now = REASONING_EFFORT if effort is None else effort
+        if effort_now:
+            payload["reasoning_effort"] = effort_now
         if max_tokens:
             payload["max_tokens"] = max_tokens
         if json_mode and _json_mode["on"]:
@@ -174,25 +180,39 @@ def test_connection():
         print(f"GRESKA posle {time.perf_counter() - start:.1f}s: {e}")
 
 
-def ask_json(system: str, user: str, fallback: dict) -> dict:
+def ask_json(system: str, user: str, fallback: dict, small: bool = False) -> dict:
     """
     Posalje pitanje modelu i vrati odgovor kao Python dict.
     U mock rezimu odmah vraca `fallback` (hello world podatke).
+
+    small=True -> SPOREDAN posao (npr. ucenik pise odgovor po vec odredjenom ponasanju): koristi se
+    MANJI model iz .env (LLM_SMALL_MODEL), koji trosi manje limita. Ako manji model nije podesen ili
+    pogresi (los JSON, greska servisa), isti zahtev automatski ide GLAVNOM modelu - sistem ne puca.
     """
     if not ENABLED:
         return {**fallback, "_source": "mock"}
     if not (BASE_URL and API_KEY and MODEL):
         raise RuntimeError("LLM je ukljucen, ali u .env fali LLM_BASE_URL, LLM_API_KEY ili LLM_MODEL")
 
+    if small and SMALL_MODEL and SMALL_MODEL != MODEL:
+        try:
+            return _ask_json(system, user, SMALL_MODEL, SMALL_REASONING_EFFORT)
+        except Exception as e:
+            print(f"      (LLM: manji model {SMALL_MODEL} nije uspeo ({str(e)[:120]}) - saljem glavnom modelu)",
+                  flush=True)
+    return _ask_json(system, user, MODEL, REASONING_EFFORT)
+
+
+def _ask_json(system: str, user: str, model: str, effort: str) -> dict:
     messages = [
         {"role": "system", "content": system + "\n\nOdgovori ISKLJUCIVO validnim JSON objektom, bez dodatnog teksta."},
         {"role": "user", "content": user},
     ]
     error = None
     for _ in range(2):      # ako JSON ne valja, isto pitanje JOS JEDNOM ispocetka (ne saljemo nazad
-        text, finish = _chat(messages, json_mode=True)   # pokvaren odgovor - to bi udvostrucilo tokene)
-        try:
-            return {**_extract_json(text), "_source": f"llm:{MODEL}"}
+        text, finish = _chat(messages, json_mode=True, model=model, effort=effort)   # pokvaren odgovor -
+        try:                                                                         # to bi udvostrucilo tokene)
+            return {**_extract_json(text), "_source": f"llm:{model}"}
         except Exception as e:
             error = e
             if finish == "length":

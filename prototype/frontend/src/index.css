@@ -96,7 +96,7 @@ main { display: grid; grid-template-columns: 320px minmax(0, 1fr) 320px; gap: 12
 
 /* ---------- ucionica ---------- */
 .blackboard { background: #2b3a33; color: #e9f5ec; border-radius: 8px; padding: 8px 12px; min-height: 44px;
-              font-size: 13px; margin-bottom: 8px; }
+              font-size: 13px; margin-bottom: 8px; max-height: 180px; overflow-y: auto; white-space: pre-wrap; }
 .blackboard .small { opacity: .7; font-size: 11px; }
 .room { width: 100%; height: auto; display: block; }
 .room .on-color { fill: #fff; font-size: 13px; font-weight: 600; }

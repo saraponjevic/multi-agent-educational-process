@@ -133,6 +133,16 @@ def make_agent_node(spec: AgentSpec, phase_name: str, kg=None):
                 }
             },
         }
+        # DOPUNA OPISA KURSA: agent (npr. analiza potreba u Fazi 1) moze da vrati "course_update"
+        # - studiju slucaja, ogranicenja, ciljnu grupu... Upisuje se SAMO ono sto korisnik nije
+        # sam zadao u course.yaml (rucno zadato uvek ima prednost), pa svi kasniji agenti to vide.
+        if status == "ok" and isinstance(output.get("course_update"), dict):
+            course = state.get("course", {})
+            added = {k: v for k, v in output["course_update"].items()
+                     if v not in (None, "", [], {}) and course.get(k) in (None, "", [], {})}
+            if added:
+                update["course"] = added
+                say(f"      [kurs] {spec.id} dopunio opis kursa: {', '.join(added)}")
         if status == "error" and state.get("settings", {}).get("stop_on_error", True):
             say(f"   !!! PREKIDAM rad zbog greske u agentu '{spec.id}' (stop_on_error: true)")
             update["abort"] = {spec.id: error}

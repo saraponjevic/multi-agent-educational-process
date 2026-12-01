@@ -30,13 +30,22 @@ def lessons_brief(lessons: list, full_lessons: list | None = None,
     return out
 
 
+def uses_code(course: dict) -> bool:
+    """Da li oblast kursa koristi programski kod (odlucuje agent za analizu potreba; rucni kurs = da)."""
+    return course.get("uses_code", True) is not False
+
+
 def course_context(course: dict) -> str:
     """
-    Tekst za prompt: STUDIJA SLUCAJA i OGRANICENJA iz config/course.yaml.
-    Isti tekst dobijaju lekcije, zadaci i test - zato pricaju o istom primeru.
-    Ako u course.yaml nema ovih polja, vraca prazan tekst (agenti rade kao ranije, za bilo koju temu).
+    Tekst za prompt: OBLAST, STUDIJA SLUCAJA i OGRANICENJA kursa.
+    Pravi ih agent za analizu potreba (Faza 1) za bilo koju temu, ili su rucno zadati u course.yaml
+    (material_source: manual). Isti tekst dobijaju lekcije, zadaci i test - zato pricaju o istom primeru.
     """
     lines = []
+    if course.get("domain"):
+        lines.append(f"OBLAST: {course['domain']}")
+    if not uses_code(course):
+        lines.append("Ova oblast NE koristi programiranje - bez programskog koda u materijalima.")
     if course.get("case_study"):
         lines.append("STUDIJA SLUCAJA (koristi je kao primer kroz ceo kurs):\n" + str(course["case_study"]).strip())
     else:

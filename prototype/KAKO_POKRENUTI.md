@@ -23,8 +23,10 @@ python app.py                     # VIZUELNA PLATFORMA: FastAPI server + React s
 python main.py                    # pokreni ceo nastavni proces u terminalu
 python main.py --list             # samo prikaži registrovane agente
 python main.py --graph            # sačuvaj dijagram grafa u docs/graph.md
-python main.py --course "Osnove SQL upita"   # druga tema (inače se čita config/course.yaml)
+python main.py --course "Hemijske reakcije i stehiometrija"   # BILO KOJA tema - dovoljna je samo tema
+python main.py --material manual  # ručni materijal iz course.yaml (klasifikacija) - za poređenje
 python main.py --no-kg            # bez grafa znanja (kao ranije)
+python compare_runs.py output/run_A.json output/run_B.json   # uporedi dva pokretanja (ručni vs generisani)
 python kg_query.py                # SPARQL pravila nad poslednjim sačuvanim grafom
 python kg_query.py knowledge/upiti/plan_kursa.rq   # tvoj SPARQL upit
 ```
@@ -107,7 +109,7 @@ Uključivanje LLM-a:
 ## Ključni agenti (pravi LLM)
 | Faza | Agenti |
 |---|---|
-| 1 – kurikulum | `learning_outcomes`, `curriculum_structure` |
+| 1 – kurikulum | `needs_analysis` (oblast, studija slučaja, ograničenja), `prior_knowledge_analysis`, `student_generator`, `learning_outcomes`, `curriculum_structure` |
 | 2 – nastavni materijali | `lesson_generator`, `exercise_generator` |
 | 3 – nastava | `teacher` (jedan poziv: deli lekcije na delove) |
 | 4 – testovi | `test_generator`, aktivnost `test_taking` (svaki učenik jedan poziv), `answer_grader` |
@@ -131,7 +133,7 @@ Ostali agenti su i dalje hello world. Uzor za pretvaranje agenta u pravog:
 | Sekcija | Šta je | Primer |
 |---|---|---|
 | `agents` | agent = fajl sa `run(data)` | `teacher`, `test_generator` |
-| `students` | simulirani učenik = klasa koja ispunjava `agents/students/base.py` | `student_beginner` |
+| `students` | klasa učenika (ispunjava `agents/students/base.py`) + agent koji pravi učenike (`generator`) | `student_generator` |
 | `activities` | **nije agent**: postojeći učenici (`participants`) rade akciju (`action`) nad izlazom postojećeg agenta (`resource`) | `test_taking`: učenici rade test koji je napravio `test_generator` |
 
 Rezultat aktivnosti se upisuje pod njenim id-jem, pa ga sledeći agent dobija kao običan ulaz
@@ -140,15 +142,24 @@ Rezultat aktivnosti se upisuje pod njenim id-jem, pa ga sledeći agent dobija ka
 **Drugi simulirani učenik**: napravi klasu koja nasleđuje `StudentInterface`
 (`agents/students/base.py`) i u sekciji `students` promeni `class:`. Ništa drugo se ne menja.
 
-**Kako uči naš učenik:** svaki deo lekcije usvaja sa verovatnoćom `learning_probability` iz
-`config/course.yaml` (početnik 0.45, srednji 0.7, napredni 0.9). Na testu kod pogleda memoriju:
-usvojio sve delove za ishod → tačno, deo → delimično, ništa → ne zna / pogrešno.
+**Odakle su učenici:** pravi ih agent `student_generator` (Faza 1) za oblast kursa. Broj učenika i
+udeo slabijih / prosečnih / boljih podešavaju se u njegovim `params` u `config/agents.yaml`
+(`count`, `mix`, `levels`, `spread`). LLM daje svakom ime, opis i predznanje iz te oblasti.
+Aktivnosti imaju `participants: all` = svi generisani učenici.
+
+**Kako uči naš učenik:** svaki deo lekcije usvaja sa verovatnoćom `learning_probability` svog nivoa
+(slabiji 0.45, prosečan 0.7, bolji 0.9, ± `spread`). Predznanje i naučeno na času su u istoj memoriji.
+Na testu dobija celu memoriju i pitanja i odgovara u skladu sa onim što zna (`test_answer_mode` u `course.yaml`).
+
+**Ocenjivanje zavisi od tipa pitanja:** pitanja sa ponuđenim odgovorima proverava kod (bez LLM-a),
+otvorena pitanja i kod ocenjuje LLM (`answer_grader`).
 `random_seed` u `course.yaml` čini rezultate ponovljivim (`null` = svaki put drugačije).
 
 ## Kako izgleda lekcija (Faza 2)
-- `config/course.yaml` ima **studiju slučaja** (`case_study`) i **ograničenja** (`constraints`).
-  Lekcije, zadaci i test koriste isti primer. Ako se iz platforme zada druga tema, ova dva polja
-  se ne koriste i agenti sami biraju primer iz te oblasti.
+- **Studiju slučaja** i **ograničenja** pravi agent `needs_analysis` za bilo koju temu i upisuje ih u opis
+  kursa (`course_update`), pa ih lekcije, zadaci, nastavnik i test koriste. Ručno napisana verzija za
+  klasifikaciju ostala je u `config/course.yaml` i koristi se samo uz `--material manual` (poređenje).
+- Ako oblast ne koristi programiranje (npr. hemija), lekcije nemaju deo „kod“, a zadaci ni test nemaju programske zadatke.
 - `lesson_generator`: svaka lekcija ima delove uvod → objašnjenje → rešen primer → kod → česte greške → rezime → provera.
 - `example_generator`: zbirka rešenih primera izdvojena iz lekcija (bez LLM-a).
 - `exercise_generator`: 4–6 zadataka različitih vrsta (pojmovni, računski, programski, pronađi grešku) sa podacima i rešenjem.

@@ -20,25 +20,42 @@ from engine.registry import AgentRegistry
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def load_course(topic: str | None = None) -> dict:
+# Polja course.yaml koja su RUCNO napravljen materijal za jednu oblast (masinsko ucenje).
+# U rezimu "generated" ih prave agenti Faze 1 (analiza potreba, generator ucenika).
+MANUAL_MATERIAL = ("case_study", "constraints", "student_profiles")
+# Polja koja opisuju publiku/zahteve za temu iz course.yaml - za DRUGU temu ne vaze.
+TOPIC_SPECIFIC = ("target_group", "requirements")
+
+
+def load_course(topic: str | None = None, material: str | None = None) -> dict:
+    """
+    material:  "generated" (podrazumevano) - studiju slucaja, ogranicenja i ucenike prave agenti
+               "manual"    - koristi se rucno napisan materijal iz course.yaml (za poredjenje)
+    Za temu razlicitu od one u course.yaml rucni materijal se nikad ne koristi.
+    """
     course = yaml.safe_load((ROOT / "config" / "course.yaml").read_text(encoding="utf-8"))
+    material = (material or course.get("material_source") or "generated").lower()
     if topic and topic.strip() != str(course.get("topic", "")).strip():
         course["topic"] = topic
-        # studija slucaja i ogranicenja u course.yaml su pisani za NJEGOVU temu (masinsko ucenje);
-        # za drugu temu ih izbacujemo, pa agenti sami izaberu primer iz te oblasti
-        course.pop("case_study", None)
-        course.pop("constraints", None)
+        for key in TOPIC_SPECIFIC:
+            course.pop(key, None)
+        material = "generated"
+    if material != "manual":
+        for key in MANUAL_MATERIAL:
+            course.pop(key, None)
+    course["material_source"] = material
     return course
 
 
-def run_simulation(topic: str | None = None, use_kg: bool = True, verbose: bool = True) -> dict:
+def run_simulation(topic: str | None = None, use_kg: bool = True, verbose: bool = True,
+                   material: str | None = None) -> dict:
     events.reset()
     registry = AgentRegistry(ROOT / "config" / "agents.yaml")
     if verbose:
         registry.print_summary()
         print(llm.describe())
 
-    course = load_course(topic)
+    course = load_course(topic, material)
     kg = None
     if use_kg:
         kg = KnowledgeGraph(ROOT / "knowledge")
@@ -46,7 +63,7 @@ def run_simulation(topic: str | None = None, use_kg: bool = True, verbose: bool 
         print(f"Graf znanja: ucitana ontologija i {len(kg.rules)} pravila ({', '.join(kg.rules)})")
 
     graph = build_main_graph(registry, kg)
-    print(f"Kurs koji se simulira: {course['topic']}")
+    print(f"Kurs koji se simulira: {course['topic']}   (materijal: {course['material_source']})")
     events.emit("run_start", topic=course["topic"], course=course, system=registry.describe(),
                 llm=llm.describe())
 

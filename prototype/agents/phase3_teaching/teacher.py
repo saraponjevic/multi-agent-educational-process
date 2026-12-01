@@ -84,10 +84,10 @@ def prepare_segments(data: dict) -> tuple[list, str]:
 
 
 def _lesson_segments(course: dict, scenario, lesson: dict) -> tuple[list, str]:
-    user = f"""Drzis cas iz kursa "{course['topic']}" za: {course['target_group']}.
+    user = f"""Drzis cas iz kursa "{course['topic']}" za: {course.get('target_group', '')}.
 Scenario casa: {to_text(scenario)}
 Sada predajes OVU lekciju (uz nju su ishodi koje pokriva).
-Lekcija ima delove (sections): uvod, objasnjenje, reseni primer, kod, ceste greske, rezime, provera.
+Lekcija ima delove (sections): uvod, objasnjenje, reseni primer{', kod' if course.get('uses_code', True) is not False else ''}, ceste greske, rezime, provera.
 {to_text(lesson)}
 
 Pretvori lekciju u DELOVE CASA, redom kojim ih predajes. Prati delove lekcije (uvod -> objasnjenje ->

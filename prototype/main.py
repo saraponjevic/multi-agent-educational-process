@@ -6,6 +6,9 @@ GLAVNI PROGRAM - pokretanje celog sistema.
     python main.py --graph      -> sacuvaj dijagram grafa (docs/graph.md)
     python main.py --course "Osnove SQL upita"   -> druga tema (inace se cita config/course.yaml)
     python main.py --no-kg      -> pokreni BEZ grafa znanja (kao ranije)
+    python main.py --material manual     -> rucno napisan materijal iz course.yaml (za poredjenje)
+    python main.py --material generated  -> materijal i ucenike prave agenti (podrazumevano)
+    python compare_runs.py A.json B.json -> uporedi dva pokretanja (npr. rucni i generisani materijal)
 
 Vizuelna platforma (pregledac):  python app.py
 """
@@ -34,6 +37,8 @@ def main():
     parser.add_argument("--graph", action="store_true")
     parser.add_argument("--test-llm", action="store_true", help="samo jedan probni poziv modela")
     parser.add_argument("--no-kg", action="store_true", help="bez grafa znanja")
+    parser.add_argument("--material", choices=["generated", "manual"],
+                        help="ko pravi studiju slucaja, ogranicenja i ucenike (inace material_source iz course.yaml)")
     args = parser.parse_args()
 
     if args.test_llm:
@@ -58,7 +63,7 @@ def main():
         return
 
     # 3) POKRENI ceo nastavni proces (engine/simulation.py)
-    run_simulation(topic=args.course, use_kg=not args.no_kg, verbose=False)
+    run_simulation(topic=args.course, use_kg=not args.no_kg, verbose=False, material=args.material)
 
 
 if __name__ == "__main__":

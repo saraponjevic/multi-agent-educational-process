@@ -2,10 +2,20 @@
 #  KURS KOJI SE SIMULIRA  (studija slucaja)
 # ---------------------------------------------------------------------
 #  Ovo je ULAZ u ceo sistem. Agenti su opsti - rade za bilo koju temu.
-#  Kada sa profesorom izaberes konacnu oblast, menjas SAMO ovaj fajl.
+#  Za novu temu dovoljna je SAMO TEMA - oblast, ciljnu grupu, studiju slucaja,
+#  ogranicenja i ucenike prave agenti Faze 1:
+#     python main.py --course "Hemijske reakcije i stehiometrija"
 #
-#  Brza promena teme bez menjanja fajla:
-#     python main.py --course "Osnove SQL upita"
+#  RUCNI MATERIJAL ispod (studija slucaja, ogranicenja, profili ucenika) napisan je
+#  rucno za klasifikaciju i sluzi samo za POREDJENJE sa onim sto naprave agenti:
+#     python main.py --material manual       -> koristi rucni materijal
+#     python main.py --material generated    -> agenti prave sve sami
+#     python compare_runs.py output/run_A.json output/run_B.json
+
+# Ko pravi studiju slucaja, ogranicenja i ucenike:
+#   generated - agenti Faze 1 (analiza potreba, analiza predznanja, generator ucenika)
+#   manual    - rucno napisano ispod (case_study, constraints, student_profiles)
+material_source: generated
 # =====================================================================
 
 topic: "Uvod u klasifikaciju (masinsko ucenje)"
@@ -14,6 +24,7 @@ language: "srpski jezik, latinica"
 num_units: 2                      # koliko nastavnih jedinica / casova
 requirements: "kratak uvodni kurs; akcenat na razumevanju pojma i jednom prakticnom primeru"
 
+# ---------------- RUCNI MATERIJAL (koristi se samo uz material_source: manual) ----------------
 # STUDIJA SLUCAJA - jedan primer koji se provlaci kroz SVE lekcije, zadatke i test
 # (tako kurs lici na pravi kurs, a ne na niz nepovezanih definicija).
 # Opciono: ako se izbaci, agenti sami izaberu primer za datu temu.
@@ -34,12 +45,13 @@ constraints:
 random_seed: 42
 
 # Kako simulirani ucenik odgovara na testu (aktivnost test_taking):
-#   memory - dobije CELU memoriju (predznanje + cas) i pitanja i SAM odgovara u skladu sa znanjem
-#            ("zna to i to, pa u skladu s tim odgovori"); izvestaj pokazuje slaganje sa memorijom
+#   hybrid - (preporuceno) model iz CELE memorije proceni sta zna za svako pitanje ("zna to i to"),
+#            a odgovor se sprovodi u skladu s tom procenom (ponudjeni odgovori: kod; otvorena: model)
+#   memory - isto, ali u jednom koraku - model cesto ipak odgovori tacno iz SVOG znanja
 #   plan   - kod unapred odredi tacno/delimicno/pogresno po pokrivenosti ishoda, model to samo glumi
-test_answer_mode: memory
+test_answer_mode: hybrid
 
-# Profili simuliranih ucenika (agents/students/simple_student.py)
+# Profili simuliranih ucenika - RUCNI (u rezimu generated ih pravi agent student_generator)
 #   description           - ko je ucenik (LLM ga "glumi" na testu)
 #   prior_knowledge       - sta zna PRE casa (pocetna memorija)
 #   learning_probability  - sansa da usvoji jedan deo lekcije koji nastavnik isporuci (0-1)

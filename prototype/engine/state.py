@@ -16,7 +16,8 @@ def merge_dicts(old: dict, new: dict) -> dict:
 
 
 class EducationState(TypedDict, total=False):
-    course: dict                                   # ulaz korisnika: tema, ciljna grupa...
+    course: Annotated[dict, merge_dicts]           # ulaz korisnika (tema...) + ono sto agenti Faze 1 dopune
+                                                   # (studija slucaja, ogranicenja...) - vidi "course_update"
     settings: dict                                 # podešavanja iz config fajla
     iteration: int                                 # koliko puta je evaluacija vratila tok nazad
     current_phase: str                             # u kojoj smo fazi

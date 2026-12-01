@@ -132,6 +132,11 @@
 :redniBroj         a owl:DatatypeProperty ; rdfs:range xsd:integer .
 :tezina            a owl:DatatypeProperty ; rdfs:domain :Zadatak ; rdfs:range xsd:string .
 :ocekivaniOdgovor  a owl:DatatypeProperty ; rdfs:domain :Pitanje ; rdfs:range xsd:string .
+:tipPitanja        a owl:DatatypeProperty ; rdfs:domain :Pitanje ; rdfs:range xsd:string ;
+                   rdfs:comment "visestruki_izbor (proverava kod) | otvoreno | kod (ocenjuje LLM)" .
+:ponudjeniOdgovori a owl:DatatypeProperty ; rdfs:domain :Pitanje ; rdfs:range xsd:string .
+:tacanOdgovor      a owl:DatatypeProperty ; rdfs:domain :Pitanje ; rdfs:range xsd:string ;
+                   rdfs:comment "Slovo tacnog ponudjenog odgovora (pitanje sa vise ponudjenih odgovora)." .
 :profil           a owl:DatatypeProperty ; rdfs:domain :Ucenik ; rdfs:range xsd:string ;
                    rdfs:comment "beginner | intermediate | advanced" .
 :nivoZnanja        a owl:DatatypeProperty ; rdfs:domain :Ucenik ; rdfs:range xsd:decimal ;

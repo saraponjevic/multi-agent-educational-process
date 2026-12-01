@@ -24,7 +24,7 @@ def run(data: dict) -> dict:
     prior = (data["inputs"].get("prior_knowledge_analysis") or {}).get("prerequisites", [])
 
     user = f"""Kurs: {course['topic']}
-Ciljna grupa: {course['target_group']}
+Ciljna grupa: {course.get('target_group', '')}
 Broj nastavnih jedinica: {course['num_units']}
 Zahtevi: {course.get('requirements', '')}
 Kompetencije koje treba razviti: {to_text(competencies)}

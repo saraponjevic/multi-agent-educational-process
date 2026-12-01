@@ -4,16 +4,16 @@ Agent za proveru kvaliteta materijala.
 STATUS: pravi agent (bez LLM-a) - proverava materijale po PRAVILIMA:
   1. svaka lekcija ima sve delove prave lekcije (uvod, objasnjenje, reseni primer, ...),
   2. svaki nastavni ishod ima bar jedan zadatak,
-  3. racunski / programski / analiza_greske zadaci imaju konkretne podatke,
+  3. zadaci primene / programski / analiza_greske imaju konkretne podatke,
   4. svaki zadatak ima resenje,
   5. agent za resavanje (exercise_solver) se slaze sa autorom zadatka.
 
 Izlaz: {"ok": true/false, "issues": ["..."], "checked": {...}}
 Primedbe (issues) optimizator salje u doradu agentima za lekcije i zadatke.
 """
-from agents.phase2_content.lesson_generator import SECTION_TYPES
+from agents.phase2_content.lesson_generator import section_types
 
-OPTIONAL_SECTIONS = {"kod"}          # tema ne mora imati kod (npr. istorija)
+OPTIONAL_SECTIONS = {"kod"}          # i kad oblast koristi kod, neka lekcija ne mora da ga ima
 
 
 def run(data: dict) -> dict:
@@ -26,7 +26,7 @@ def run(data: dict) -> dict:
     issues = []
     for les in lessons:
         have = {s.get("type") for s in les.get("sections", []) if isinstance(s, dict)}
-        missing = [t for t in SECTION_TYPES if t not in have and t not in OPTIONAL_SECTIONS]
+        missing = [t for t in section_types(data["course"]) if t not in have and t not in OPTIONAL_SECTIONS]
         if missing:
             issues.append(f"Lekcija {les.get('unit')} ('{les.get('title')}') nema delove: {', '.join(missing)}")
 
@@ -36,7 +36,8 @@ def run(data: dict) -> dict:
             issues.append(f"Ishod {o} nema nijedan zadatak")
 
     for e in exercises:
-        if e.get("type") in ("racunski", "programski", "analiza_greske") and not str(e.get("data") or "").strip():
+        if e.get("type") in ("primena", "racunski", "programski", "analiza_greske") \
+                and not str(e.get("data") or "").strip() and len(str(e.get("text") or "")) < 120:
             issues.append(f"Zadatak {e.get('id')} ({e.get('type')}) nema konkretne podatke")
         if not str(e.get("solution") or "").strip():
             issues.append(f"Zadatak {e.get('id')} nema resenje")

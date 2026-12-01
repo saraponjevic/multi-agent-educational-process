@@ -7,7 +7,8 @@ POSTOJECI agenti ucenici nad POSTOJECIM resursom (testom). Isto vazi za "slusanj
 Aktivnost se opisuje u config/agents.yaml:
     - id: test_taking
       action: take_test                  # STA se radi        (funkcija iz ACTIONS ispod)
-      participants: [student_beginner]   # KO to radi         (ucenici iz sekcije students)
+      participants: all                  # KO to radi         (all = svi ucenici koje je napravio
+                                         #                     generator ucenika; ili spisak id-jeva)
       resource: test_generator           # NAD CIM se radi    (izlaz agenta test_generator)
 
 Engine za svakog ucesnika:
@@ -75,7 +76,7 @@ ACTIONS = {"learn": act_learn, "take_test": act_take_test}
 # ----------------------------------------------------------------------
 #  UPIS U GRAF ZNANJA (isto kao write_graph kod agenata)
 # ----------------------------------------------------------------------
-def graph_learn(result: dict, g, registry):
+def graph_learn(result: dict, g, profiles: dict):
     """
     :Ucenik_student_beginner a :Ucenik ; :profil "beginner" .
     PREDZNANJE (isto kao znanje sa casa, samo izvor "predznanje"):
@@ -84,16 +85,16 @@ def graph_learn(result: dict, g, registry):
     """
     from agents.phase3_teaching.knowledge_state import write_estimates
     for sid, out in result["participants"].items():
-        level = registry.students[sid].params.get("level", sid)
-        u = g.node("Ucenik", f"Ucenik_{sid}", label=registry.students[sid].name)
-        g.value(u, "profil", level)
+        prof = profiles.get(sid) or {}
+        u = g.node("Ucenik", f"Ucenik_{sid}", label=prof.get("name") or sid)
+        g.value(u, "profil", prof.get("level") or sid)
         if out:
             prior = set(out.get("prior_outcomes", []))
             write_estimates(g, sid, {o: 1.0 if o in prior else 0.0 for o in out.get("outcome_order", [])},
                             "predznanje")
 
 
-def graph_take_test(result: dict, g, registry):
+def graph_take_test(result: dict, g, profiles: dict):
     """:Odgovor_student_beginner_T1 a :Odgovor ; :odUcenika :Ucenik_student_beginner ; :naPitanje :Pitanje_T1 ."""
     for sid, out in result["participants"].items():
         for a in (out or {}).get("answers", []):
@@ -109,19 +110,44 @@ GRAPH_WRITERS = {"learn": graph_learn, "take_test": graph_take_test}
 
 
 # ----------------------------------------------------------------------
-def load_student(registry, sid: str, state: dict, iteration: int):
-    """Napravi objekat ucenika i vrati mu memoriju iz stanja (ili mu da pocetnu memoriju)."""
-    spec = registry.students[sid]
+def student_profiles(registry, state: dict) -> dict:
+    """
+    Svi ucenici: {id: profil}. GENERISANI (izlaz agenta generatora ucenika) ili STATICKI
+    (stari nacin - spisak u agents.yaml + profil po nivou iz course.yaml).
+    """
+    out = {}
+    if registry.student_generator:
+        gen = (state.get("results") or {}).get(registry.student_generator) or {}
+        for p in gen.get("students") or []:
+            if isinstance(p, dict) and p.get("id"):
+                out[p["id"]] = {**p, "_class": registry.student_class}
     course = state.get("course", {})
-    profile = (course.get("student_profiles") or {}).get(spec.params.get("level"), {})
-    if isinstance(profile, str):
-        profile = {"description": profile}
-    params = {**profile, **spec.params}           # config agenata moze da pregazi profil iz kursa
+    for sid, spec in registry.students.items():
+        profile = (course.get("student_profiles") or {}).get(spec.params.get("level"), {})
+        if isinstance(profile, str):
+            profile = {"description": profile}
+        out[sid] = {"name": spec.name, **profile, **spec.params, "_class": spec.klass}
+    return out
+
+
+def resolve_participants(spec, profiles: dict) -> list:
+    """participants: all -> svi ucenici (generisani); inace spisak iz agents.yaml."""
+    return list(profiles) if "all" in spec.participants else list(spec.participants)
+
+
+def load_student(profiles: dict, sid: str, state: dict, iteration: int):
+    """Napravi objekat ucenika i vrati mu memoriju iz stanja (ili mu da pocetnu memoriju)."""
+    if sid not in profiles:
+        raise ValueError(f"Ucenik '{sid}' ne postoji (da li je generator ucenika napravio ucenike?)")
+    profile = dict(profiles[sid])
+    klass = profile.pop("_class")
+    course = state.get("course", {})
+    params = profile
 
     memory = (state.get("students") or {}).get(sid)
     if memory is not None and memory.get("iteration") != iteration:
         memory = None   # nova dorada (povratna sprega) = nova generacija ucenika, krecu od nule
-    student = spec.klass(sid, params, course, memory)
+    student = klass(sid, params, course, memory)
     student.memory.setdefault("iteration", iteration)
     return student
 
@@ -144,9 +170,11 @@ def make_activity_node(spec, registry, phase_name: str, kg=None):
             return {"log": {log_key: {**base_log, "status": "skipped", "error": None, "duration_s": 0}}}
 
         resource = (state.get("results") or {}).get(spec.resource) if spec.resource else None
-        say(f"   * aktivnost {spec.id:<27} ({spec.action}: {', '.join(spec.participants)})")
+        profiles = student_profiles(registry, state)
+        participants = resolve_participants(spec, profiles)
+        say(f"   * aktivnost {spec.id:<27} ({spec.action}: {', '.join(participants) or '(nema ucenika)'})")
         emit("activity_start", activity=spec.id, name=spec.name, action=spec.action, phase=spec.phase,
-             participants=spec.participants, resource=spec.resource, iteration=iteration, round=rnd)
+             participants=participants, resource=spec.resource, iteration=iteration, round=rnd)
         start = time.perf_counter()
         ctx = {"phase": spec.phase, "round": rnd, "iteration": iteration}
         if spec.action == "learn":
@@ -158,7 +186,7 @@ def make_activity_node(spec, registry, phase_name: str, kg=None):
             ctx["knowledge"] = graph_context.knowledge_estimates(kg, ("predznanje", "cas"))
             say(f"      [test] znanje ucenika procitano iz grafa: {ctx['knowledge']}")
         try:
-            students = {sid: load_student(registry, sid, state, iteration) for sid in spec.participants}
+            students = {sid: load_student(profiles, sid, state, iteration) for sid in participants}
             # ucenici rade paralelno (npr. svi istovremeno pisu test)
             with ThreadPoolExecutor(max_workers=len(students) or 1) as pool:
                 futures = {sid: pool.submit(action, st, resource, ctx) for sid, st in students.items()}
@@ -170,7 +198,7 @@ def make_activity_node(spec, registry, phase_name: str, kg=None):
             graph_report = None
             if kg is not None and spec.action in GRAPH_WRITERS:
                 g = kg.writer(spec.id, iteration)
-                GRAPH_WRITERS[spec.action](output, g, registry)
+                GRAPH_WRITERS[spec.action](output, g, profiles)
                 graph_report = kg.commit(spec.id, g)
             status, error = "ok", None
         except Exception as e:

@@ -54,14 +54,23 @@ def lessons(kg) -> list:
 def questions(kg) -> list:
     """Pitanja sa testa, sa ishodom koji proveravaju i ocekivanim odgovorom."""
     rows = kg.query("""
-        SELECT ?p ?tekst ?ishod ?ocekivano WHERE {
+        SELECT ?p ?tekst ?ishod ?ocekivano ?tip ?ponudjeno ?tacan WHERE {
           ?p a :Pitanje ; rdfs:label ?tekst .
           OPTIONAL { ?p :proveravaIshod ?ishod }
           OPTIONAL { ?p :ocekivaniOdgovor ?ocekivano }
+          OPTIONAL { ?p :tipPitanja ?tip }
+          OPTIONAL { ?p :ponudjeniOdgovori ?ponudjeno }
+          OPTIONAL { ?p :tacanOdgovor ?tacan }
         } ORDER BY ?p""")
-    return [{"id": _id(r["p"], "Pitanje_"), "text": r["tekst"],
+    out = []
+    for r in rows:
+        q = {"id": _id(r["p"], "Pitanje_"), "text": r["tekst"],
              "outcome": _id(r["ishod"], "Ishod_") if r["ishod"] else None,
-             "expected_answer": r["ocekivano"]} for r in rows]
+             "expected_answer": r["ocekivano"], "type": r["tip"] or "otvoreno"}
+        if r["ponudjeno"]:
+            q["options"], q["correct"] = str(r["ponudjeno"]).splitlines(), r["tacan"]
+        out.append(q)
+    return out
 
 
 def test_answers(kg) -> dict:

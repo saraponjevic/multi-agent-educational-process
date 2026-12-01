@@ -48,8 +48,7 @@ export function Classroom({ system, students, total, blackboard, flights, speed,
         {blackboard ? (
           <>
             <span className="small">Deo {blackboard.index + 1} od {blackboard.total} · jedinica {blackboard.unit}</span><br />
-            <b>{blackboard.concept}</b> — {String(blackboard.content).slice(0, 220)}
-            {String(blackboard.content).length > 220 && '…'}
+            <b>{blackboard.concept}</b> — {String(blackboard.content)}
           </>
         ) : (
           <span className="small">Tabla je prazna — čas još nije počeo.</span>

@@ -83,7 +83,9 @@ class AgentRegistry:
         self.settings: dict = {}
         self.phases: list[PhaseSpec] = []
         self.agents: dict[str, AgentSpec] = {}
-        self.students: dict[str, StudentSpec] = {}
+        self.students: dict[str, StudentSpec] = {}    # STATICKI ucenici (stari nacin: spisak u agents.yaml)
+        self.student_class = None                     # klasa za GENERISANE ucenike
+        self.student_generator: str | None = None     # id agenta koji pravi ucenike
         self.activities: dict[str, ActivitySpec] = {}
         self.warnings: list[str] = []
         self._load()
@@ -119,7 +121,17 @@ class AgentRegistry:
             self.agents[spec.id] = spec
 
         # --- simulirani ucenici ---
-        for raw in cfg.get("students", []):
+        # NOVI nacin:  students: {class: "...", generator: student_generator}
+        #   -> ucenike pravi agent (za oblast kursa), aktivnosti imaju participants: all
+        # STARI nacin: students: [ {id, name, class, params}, ... ]  (fiksni spisak)
+        students_cfg = cfg.get("students") or []
+        if isinstance(students_cfg, dict):
+            self.student_class = self._import("students", students_cfg["class"])
+            self.student_generator = students_cfg.get("generator")
+            if self.student_generator and self.student_generator not in self.agents:
+                raise ValueError(f"students.generator: agent '{self.student_generator}' nije registrovan")
+            students_cfg = students_cfg.get("static", [])
+        for raw in students_cfg:
             raw = dict(raw)
             spec = StudentSpec(cls=raw.pop("class"), **raw)
             if not spec.enabled:
@@ -137,7 +149,11 @@ class AgentRegistry:
                 raise ValueError(f"Aktivnost '{spec.id}' ima id koji vec postoji")
             if spec.phase not in phase_ids:
                 raise ValueError(f"Aktivnost '{spec.id}' ima nepoznatu fazu '{spec.phase}'")
-            unknown = [p for p in spec.participants if p not in self.students]
+            if isinstance(spec.participants, str):
+                spec.participants = [spec.participants]
+            if spec.participants == ["all"] and not self.student_generator and not self.students:
+                raise ValueError(f"Aktivnost '{spec.id}': participants: all, a nema ni generatora ni ucenika")
+            unknown = [p for p in spec.participants if p != "all" and p not in self.students]
             if unknown:
                 raise ValueError(f"Aktivnost '{spec.id}': ucesnici {unknown} nisu u listi 'students'")
             self.activities[spec.id] = spec
@@ -203,6 +219,7 @@ class AgentRegistry:
                           for step in self.steps_in_phase(p.id)],
             } for p in self.phases],
             "students": [{"id": s.id, "name": s.name, "params": s.params} for s in self.students.values()],
+            "student_generator": self.student_generator,      # ucenici stizu tek kad ovaj agent zavrsi
         }
 
     def print_summary(self):
@@ -226,6 +243,9 @@ class AgentRegistry:
                 lp = phase.loop
                 print(f"   PETLJA: koraci {lp['from_step']}-{lp['to_step']} se ponavljaju dok ne vazi "
                       f"'{lp['until']}' (najvise {lp.get('max_rounds', 30)} krugova)")
+        if self.student_generator:
+            print(f"\nSimulirani ucenici: pravi ih agent '{self.student_generator}' "
+                  f"(klasa {self.student_class.__module__}.{self.student_class.__name__})")
         if self.students:
             print("\nSimulirani ucenici:")
             for s in self.students.values():

@@ -13,13 +13,13 @@ GRAF: plan NE uzima kao tekst od drugog agenta, nego ga cita iz grafa znanja
 (SPARQL upit ispod): jedinica -> teme -> preduslovi -> ishodi sa pokazateljima.
 Tako dobija strukturu koju su upisali i proverili agenti iz Faze 1.
 """
-from agents.common import course_context
+from agents.common import course_context, uses_code
 from engine.llm import ask_json, to_text
 
 SYSTEM = (
     "Ti si iskusan nastavnik koji pise jasne i tacne lekcije prilagodjene nivou ucenika. "
     "Lekcija ima strukturu prave lekcije: motivacija, objasnjenje, primer resen korak po korak "
-    "sa konkretnim brojevima, cest greske i kratak rezime."
+    "na konkretnim podacima, ceste greske i kratak rezime."
 )
 
 # redosled i znacenje delova lekcije (isti za svaku temu)
@@ -27,8 +27,8 @@ SECTION_TYPES = {
     "uvod": "Uvod i motivacija - zasto je ovo bitno, veza sa studijom slucaja (2-4 recenice)",
     "objasnjenje": "Objasnjenje kljucnih pojmova (definicije, formule ako su dozvoljene)",
     "reseni_primer": "Primer resen KORAK PO KORAK na konkretnim podacima iz studije slucaja "
-                     "(mala tabela ili brojevi, svaki korak racuna/zakljucka)",
-    "kod": "Kratak kod koji radi isto sto i reseni primer (ako tema ima smisla za kod; inace izostavi)",
+                     "(brojevi, tabela, tekst, recenice... - sta oblast koristi; svaki korak racuna/zakljucka)",
+    "kod": "Kratak kod koji radi isto sto i reseni primer (samo ako oblast koristi programiranje)",
     "ceste_greske": "2-3 tipicne greske ucenika i kako ih izbeci",
     "rezime": "Rezime u 3-5 teza",
     "provera": "2 kratka pitanja za samoproveru (bez odgovora)",
@@ -76,9 +76,12 @@ def run(data: dict) -> dict:
     if data["iteration"] > 0 and corrections:
         rework_note = f"\nOVO JE DORADA. Uvazi sledece primedbe evaluacije:\n{to_text(corrections)}\n"
 
-    sections_spec = "\n".join(f'  "{k}": {v}' for k, v in SECTION_TYPES.items())
+    types = section_types(course)
+    sections_spec = "\n".join(f'  "{k}": {v}' for k, v in types.items())
+    code_rule = ("Primer i kod moraju koristiti ISTE podatke (iste brojeve) i biti tacni. Kod stavi u markdown blok (```)."
+                 if uses_code(course) else "Primer mora biti tacan i koristiti podatke iz studije slucaja.")
     user = f"""Kurs: {course['topic']}
-Ciljna grupa: {course['target_group']}
+Ciljna grupa: {course.get('target_group', '')}
 Nastavni plan:
 {to_text(units)}
 Nastavni ishodi:
@@ -88,8 +91,8 @@ Nastavni ishodi:
 {rework_note}
 Za SVAKU nastavnu jedinicu napisi lekciju (ukupno 400-600 reci) sa delovima (type), ovim redom:
 {sections_spec}
-Primer i kod moraju koristiti ISTE podatke (iste brojeve) i biti tacni.
-Pisi na jeziku: {course['language']}. Kod stavi u markdown blok (```).
+{code_rule}
+Pisi na jeziku: {course['language']}.
 Vrati JSON:
 {{"lessons": [{{"unit": 1, "title": "...", "sections": [{{"type": "uvod", "title": "...", "content": "..."}}]}}]}}"""
 
@@ -98,7 +101,7 @@ Vrati JSON:
         {"unit": u.get("unit"), "title": u.get("title"),
          "sections": [{"type": t, "title": t.replace("_", " ").capitalize(),
                        "content": f"(hello world) {t} - lekcija '{u.get('title')}', verzija {version}"}
-                      for t in SECTION_TYPES]}
+                      for t in types]}
         for u in units
     ]}
     result = ask_json(SYSTEM, user, fallback)
@@ -106,6 +109,11 @@ Vrati JSON:
         lesson["sections"] = [s for s in lesson.get("sections", []) if isinstance(s, dict)]
         lesson["text"] = lesson_text(lesson)
     return result
+
+
+def section_types(course: dict) -> dict:
+    """Delovi lekcije za ovu oblast: bez dela "kod" ako oblast ne koristi programiranje."""
+    return {k: v for k, v in SECTION_TYPES.items() if k != "kod" or uses_code(course)}
 
 
 def lesson_text(lesson: dict) -> str:

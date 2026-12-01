@@ -3,18 +3,18 @@ Agent za generisanje zadataka.                   *** KLJUCNI AGENT (LLM) ***
 
 Ulaz:  ishodi, lekcije, studija slucaja i ogranicenja (course.yaml)
 Izlaz: {"exercises": [{"id": "Z1", "unit": 1, "outcome": "O1", "difficulty": "lako|srednje|tesko",
-                       "type": "pojmovni|racunski|programski|analiza_greske",
-                       "text": "...", "data": "tabela / kod / brojevi (ili prazno)",
+                       "type": "pojmovni|primena|programski|analiza_greske",
+                       "text": "...", "data": "tabela / brojevi / tekst / kod (ili prazno)",
                        "solution": "resenje korak po korak", "answer": "kratak konacan odgovor"}]}
 
 ZADACI KAO PRAVI ZADACI:
   - razlicite VRSTE zadataka (TASK_TYPES), ne samo "objasni pojam",
-  - KONKRETNI PODACI iz studije slucaja (mala tabela, brojevi koji se racunaju rucno, kod),
+  - KONKRETNI PODACI iz studije slucaja (brojevi, tabela, tekst, recenice, kod - sta god oblast koristi),
   - uz svaki zadatak ide RESENJE korak po korak i kratak konacan odgovor
     (agent exercise_solver ih posle nezavisno proverava).
 """
 from agents import graph_context
-from agents.common import course_context, lessons_brief
+from agents.common import course_context, lessons_brief, uses_code
 from engine.llm import ask_json, to_text
 
 SYSTEM = (
@@ -22,12 +22,18 @@ SYSTEM = (
     "Zadaci su konkretni: imaju podatke, jasan zahtev i jedno tacno resenje."
 )
 
+# vrste zadataka su OPSTE (za bilo koju oblast); "programski" samo ako oblast koristi kod
 TASK_TYPES = {
     "pojmovni": "objasni / uporedi pojmove na primeru iz studije slucaja",
-    "racunski": "izracunaj nesto rucno na maloj tabeli ili brojevima (npr. metrika, predikcija)",
+    "primena": "primeni pravilo, postupak ili formulu na konkretnim podacima iz studije slucaja "
+               "(izracunaj, odredi, razvrstaj, analiziraj recenicu/tekst/primer - sta odgovara oblasti)",
     "programski": "napisi ili dopuni kratak kod",
-    "analiza_greske": "dat je pogresan postupak ili kod - pronadji i ispravi gresku",
+    "analiza_greske": "dat je pogresan postupak, racun ili zakljucak - pronadji i ispravi gresku",
 }
+
+
+def task_types(course: dict) -> dict:
+    return {k: v for k, v in TASK_TYPES.items() if k != "programski" or uses_code(course)}
 
 
 def run(data: dict) -> dict:
@@ -39,7 +45,7 @@ def run(data: dict) -> dict:
         outcomes = (data["inputs"].get("learning_outcomes") or {}).get("outcomes", [])
         lessons = (data["inputs"].get("lesson_generator") or {}).get("lessons", [])
 
-    types = "\n".join(f"  - {k}: {v}" for k, v in TASK_TYPES.items())
+    types = "\n".join(f"  - {k}: {v}" for k, v in task_types(course).items())
     corrections = (data["inputs"].get("optimizer") or {}).get("corrections", [])
     rework_note = ""
     if data["iteration"] > 0 and corrections:
@@ -56,18 +62,18 @@ Napravi 4 do 6 zadataka:
 - bar jedan lak, jedan srednji i jedan tezak; svaki ishod pokriven bar jednim zadatkom,
 - koristi bar 3 razlicite vrste zadataka:
 {types}
-- polje "data" sadrzi konkretne podatke (markdown tabela, brojevi ili kod); prazno samo za pojmovni zadatak,
+- polje "data" sadrzi konkretne podatke (markdown tabela, brojevi, tekst{', kod' if uses_code(course) else ''}); prazno samo za pojmovni zadatak,
 - polje "solution" je resenje KORAK PO KORAK, "answer" je kratak konacan odgovor (broj, rec ili jedna recenica).
-Proveri da je racun u resenju tacan.
+Proveri da je resenje tacno (racun, pravilo, cinjenice).
 Pisi na jeziku: {course['language']}.
 Vrati JSON:
-{{"exercises": [{{"id": "Z1", "unit": 1, "outcome": "O1", "difficulty": "lako", "type": "racunski",
+{{"exercises": [{{"id": "Z1", "unit": 1, "outcome": "O1", "difficulty": "lako", "type": "primena",
   "text": "...", "data": "...", "solution": "...", "answer": "..."}}]}}"""
 
     fallback = {"exercises": [
         {"id": "Z1", "unit": 1, "outcome": "O1", "difficulty": "lako", "type": "pojmovni",
          "text": "(hello world zadatak 1)", "data": "", "solution": "(resenje 1)", "answer": "(odgovor 1)"},
-        {"id": "Z2", "unit": 2, "outcome": "O2", "difficulty": "srednje", "type": "racunski",
+        {"id": "Z2", "unit": 2, "outcome": "O2", "difficulty": "srednje", "type": "primena",
          "text": "(hello world zadatak 2)", "data": "| x | y |\n|---|---|\n| 1 | 2 |",
          "solution": "(resenje 2)", "answer": "(odgovor 2)"},
     ]}

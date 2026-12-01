@@ -32,7 +32,10 @@ def run(data: dict) -> dict:
 def test_md(course, questions) -> str:
     lines = [f"# Test: {course.get('topic', '')}", ""]
     for i, q in enumerate(questions, 1):
-        lines += [f"**{i}. ({q.get('id')}, ishod {q.get('outcome')})** {q.get('text', '')}", ""]
+        kind = {"visestruki_izbor": "ponudjeni odgovori", "kod": "kod"}.get(q.get("type"), "otvoreno")
+        lines += [f"**{i}. ({q.get('id')}, ishod {q.get('outcome')}, {kind})** {q.get('text', '')}", ""]
+        if q.get("options"):
+            lines += [f"   - {o}" for o in q["options"]] + [""]
     lines += ["---", "", "## Kljuc (ocekivani odgovori)", ""]
     for q in questions:
         lines.append(f"- **{q.get('id')}:** {q.get('expected_answer', '')}")
@@ -43,6 +46,22 @@ def report_md(data, inp, questions, grader, quality, fb, summary) -> str:
     course = data["course"]
     teacher = inp.get("teacher") or {}
     lines = [f"# Izvestaj o simulaciji nastave: {course.get('topic', '')}", "", summary, ""]
+
+    # --- ulaz: oblast, materijal (rucni ili generisan) i ucenici ---
+    gen = inp.get("student_generator") or {}
+    lines += ["## 0. Kurs i ucenici", "",
+              f"- **Oblast:** {course.get('domain') or '-'}",
+              f"- **Ciljna grupa:** {course.get('target_group') or '-'}",
+              f"- **Materijal (studija slucaja, ogranicenja, ucenici):** "
+              f"{'rucno zadat u course.yaml' if course.get('material_source') == 'manual' else 'napravili agenti Faze 1'}",
+              f"- **Studija slucaja:** {_cell(course.get('case_study') or '-')}", ""]
+    if gen.get("students"):
+        lines += ["| Ucenik | Ime | Nivo | Verovatnoca usvajanja | Predznanje | Opis |", "|---|---|---|---|---|---|"]
+        for st in gen["students"]:
+            lines.append(f"| {st.get('id')} | {_cell(st.get('name'))} | {st.get('level')} | "
+                         f"{st.get('learning_probability')} | {_cell(', '.join(st.get('prior_knowledge') or []))} | "
+                         f"{_cell(st.get('description'))} |")
+        lines.append("")
 
     # --- Faza 3: cas (nastavnik isporucuje delove, ucenici usvajaju ili ne) ---
     knowledge = (inp.get("knowledge_state") or {}).get("knowledge", {})
@@ -66,6 +85,11 @@ def report_md(data, inp, questions, grader, quality, fb, summary) -> str:
     for sid, g in grades.items():
         lines.append(f"| {sid} | {g.get('score')} | {_cell(g.get('comment'))} |")
     lines += ["", f"**Prosek:** {grader.get('average')}", ""]
+    by = grader.get("graded_by") or {}
+    if by:
+        n_code = sum(v == "kod" for v in by.values())
+        lines += [f"Ocenjivanje po tipu pitanja: {n_code} pitanja sa ponudjenim odgovorima proverio je KOD, "
+                  f"{len(by) - n_code} otvorenih/kod pitanja ocenio je LLM.", ""]
 
     q_text = {q.get("id"): q.get("text", "") for q in questions}
     for sid, st in taking.items():
@@ -86,7 +110,8 @@ def report_md(data, inp, questions, grader, quality, fb, summary) -> str:
                       f"  - odgovor: {a.get('answer', '')}",
                       f"  - ocekivano iz memorije: {plan.get(qid, '?')}"
                       + (f"; ucenik se procenio: {self_a.get(qid)} (osnov: {', '.join(a.get('osnov') or []) or '-'})"
-                         if qid in self_a else ""),
+                         if qid in self_a else "")
+                      + (f"; odgovarao: {(st.get('final_plan') or {}).get(qid)}" if st.get("final_plan") else ""),
                       f"  - poeni: {p.get('points', '?')}/2 - {p.get('reason', '')}"]
         lines.append("")
 

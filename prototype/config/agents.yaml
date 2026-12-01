@@ -46,20 +46,42 @@ phases:
 
 agents:
 
-  # ---------------- Faza 1 - Dizajn kurikuluma (9 agenata) ----------------
-  - id: needs_analysis
+  # ---------------- Faza 1 - Dizajn kurikuluma (10 agenata) ----------------
+  # GENERALIZACIJA: ulaz je SAMO tema. Analiza potreba prepozna oblast i napravi studiju slucaja,
+  # ogranicenja i ciljnu grupu ("course_update" -> upisuje se u opis kursa za sve kasnije agente).
+  - id: needs_analysis   # KLJUCNI (LLM)
     name: "Agent za analizu obrazovnih potreba"
     phase: curriculum_design
     step: 1
     type: local
     function: "agents.phase1_curriculum.needs_analysis"
 
-  - id: prior_knowledge_analysis
+  - id: prior_knowledge_analysis   # KLJUCNI (LLM) - predznanje publike IZ OBLASTI, po nivou ucenika
     name: "Agent za analizu predznanja"
     phase: curriculum_design
-    step: 1
+    step: 2
     type: local
     function: "agents.phase1_curriculum.prior_knowledge_analysis"
+    requires: [needs_analysis]
+
+  - id: student_generator   # KLJUCNI (LLM) - pravi raznorodne ucenike za oblast kursa
+    name: "Agent generator ucenika"
+    phase: curriculum_design
+    step: 3
+    type: local
+    function: "agents.phase1_curriculum.student_generator"
+    requires: [prior_knowledge_analysis]
+    params:
+      count: 4                    # koliko ucenika
+      mix:                        # UDEO slabijih / prosecnih / boljih ucenika
+        beginner: 0.25
+        intermediate: 0.5
+        advanced: 0.25
+      levels:                     # sta nivo znaci u simulaciji
+        beginner:     {learning_probability: 0.45, prior_outcomes_share: 0}
+        intermediate: {learning_probability: 0.7,  prior_outcomes_share: 0.25}
+        advanced:     {learning_probability: 0.9,  prior_outcomes_share: 0.5}
+      spread: 0.07                # raznorodnost: +- odstupanje verovatnoce usvajanja unutar nivoa
 
   - id: existing_curricula_analysis
     name: "Agent za analizu postojecih kurikuluma"
@@ -347,32 +369,22 @@ agents:
     function: "agents.phase4_evaluation.final_report"
     requires: [feedback_manager, answer_grader, quality_evaluator]
     # sadrzaj za test.md i izvestaj.md
-    optional: [test_generator, teacher, knowledge_state, test_taking, objective_achievement, adaptive_adjustment]
+    optional: [test_generator, teacher, knowledge_state, test_taking, objective_achievement, adaptive_adjustment,
+               student_generator]
 
 
 # =====================================================================
 #  SIMULIRANI UCENICI  (genericki interfejs: agents/students/base.py)
 # ---------------------------------------------------------------------
-#  'class' = koja implementacija ucenika se koristi. Nasa je gruba
-#  (random usvajanje). Drugi simulirani ucenik se ukljucuje
-#  tako sto se ovde promeni 'class' - nista drugo se ne menja.
-#  Profil (opis, predznanje, verovatnoca usvajanja) je u config/course.yaml.
+#  Ucenike vise NE pisemo rucno - pravi ih agent 'student_generator' (Faza 1)
+#  za oblast kursa (broj i udeo boljih/slabijih su u njegovim params iznad).
+#  'class' = koja implementacija ucenika se koristi (gruba = random usvajanje).
+#  Drugi simulirani ucenik se ukljucuje tako sto se ovde promeni 'class'.
+#  (Stari nacin - fiksni spisak - i dalje radi: students: [{id, name, class, params}])
 # =====================================================================
 students:
-  - id: student_beginner
-    name: "Simulirani ucenik - pocetni nivo"
-    class: "agents.students.simple_student:SimpleStudent"
-    params: {level: beginner}
-
-  - id: student_intermediate
-    name: "Simulirani ucenik - srednji nivo"
-    class: "agents.students.simple_student:SimpleStudent"
-    params: {level: intermediate}
-
-  - id: student_advanced
-    name: "Simulirani ucenik - napredni nivo"
-    class: "agents.students.simple_student:SimpleStudent"
-    params: {level: advanced}
+  class: "agents.students.simple_student:SimpleStudent"
+  generator: student_generator
 
 
 # =====================================================================
@@ -380,7 +392,7 @@ students:
 # ---------------------------------------------------------------------
 #  Aktivnost je cvor u LangGraph grafu, ali NIJE novi agent:
 #    action        - sta se radi (learn | take_test)
-#    participants  - KO to radi (ucenici iz sekcije students)
+#    participants  - KO to radi (all = svi generisani ucenici, ili spisak id-jeva)
 #    resource      - NAD CIM (izlaz kog agenta)
 #  Rezultat aktivnosti se upisuje pod njenim id-jem, pa ga sledeci agent
 #  dobija kao obican ulaz (requires: [test_taking]).
@@ -391,7 +403,7 @@ activities:
     phase: teaching
     step: 4
     action: learn
-    participants: [student_beginner, student_intermediate, student_advanced]
+    participants: all             # svi ucenici koje je napravio generator ucenika
     resource: teacher
 
   - id: test_taking
@@ -399,5 +411,5 @@ activities:
     phase: evaluation
     step: 2
     action: take_test
-    participants: [student_beginner, student_intermediate, student_advanced]
+    participants: all
     resource: test_generator

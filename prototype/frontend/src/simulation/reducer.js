@@ -139,6 +139,17 @@ function applyEvent(s, ev) {
       if (ev.status === 'error') messages.push(msg('warn', { text: `⚠ **${id}**: ${ev.error}` }))
 
       const out = ev.output || {}
+      // GENERATOR UCENIKA: ucenici nisu poznati unapred - stizu kad ovaj agent zavrsi
+      if (ev.status === 'ok' && ev.agent && ev.agent === s.system.student_generator && Array.isArray(out.students)) {
+        next.system = {
+          ...s.system,
+          students: out.students.map((st) => ({
+            id: st.id, name: st.name,
+            params: { level: st.level, label: st.name, description: st.description },
+          })),
+        }
+        next.students = freshStudents(next.system)
+      }
       if (ev.agent === 'teacher' && out.segment) {
         next.total = out.total || 0
         next.blackboard = { index: out.index, total: out.total, ...out.segment }

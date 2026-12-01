@@ -3,6 +3,9 @@
 export const PHASE_COLORS = ['var(--p1)', 'var(--p2)', 'var(--p3)', 'var(--p4)']
 
 export const ARTIFACT_TITLES = {
+  needs_analysis: 'Analiza potreba (oblast, studija slučaja)',
+  prior_knowledge_analysis: 'Analiza predznanja',
+  student_generator: 'Generisani učenici',
   learning_outcomes: 'Nastavni ishodi',
   curriculum_structure: 'Nastavni plan',
   competency_identification: 'Kompetencije',
@@ -31,8 +34,14 @@ export const ARTIFACT_TITLES = {
 const LEVEL_NAMES = { beginner: 'početnik', intermediate: 'srednji', advanced: 'napredni' }
 
 export function studentLabel(system, id) {
+  if (id === 'all') return 'svi učenici'
   const s = (system?.students || []).find((x) => x.id === id)
+  if (s?.params?.label) return s.params.label            // generisani ucenik: ime
   const level = s?.params?.level || id
+  return LEVEL_NAMES[level] || level
+}
+
+export function levelName(level) {
   return LEVEL_NAMES[level] || level
 }
 

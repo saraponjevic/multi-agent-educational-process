@@ -11,7 +11,7 @@ Agent NE pise fajlove na disk (da bi mogao da radi i kao eksterni HTTP agent).
 Fajlove iz polja "files" na kraju upisuje main.py u  output/materijali_<vreme>/.
 """
 
-TYPE_NAMES = {"pojmovni": "pojmovni", "racunski": "računski", "programski": "programski",
+TYPE_NAMES = {"pojmovni": "pojmovni", "primena": "primena", "racunski": "računski", "programski": "programski",
               "analiza_greske": "pronađi grešku"}
 
 
@@ -38,7 +38,7 @@ def run(data: dict) -> dict:
 def curriculum_md(course, outcomes, units) -> str:
     lines = [f"# Kurikulum: {course.get('topic', '')}", ""]
     if course.get("target_group"):
-        lines += [f"**Ciljna grupa:** {course['target_group']}", ""]
+        lines += [f"**Ciljna grupa:** {course.get('target_group', '')}", ""]
     if course.get("case_study"):
         lines += [f"**Studija slučaja:** {str(course['case_study']).strip()}", ""]
     if course.get("constraints"):
