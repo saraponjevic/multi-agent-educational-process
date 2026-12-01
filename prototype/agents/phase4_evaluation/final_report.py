@@ -74,13 +74,19 @@ def report_md(data, inp, questions, grader, quality, fb, summary) -> str:
             continue
         pts = {p.get("question_id"): p for p in g.get("points", []) if isinstance(p, dict)}
         plan = st.get("answer_plan") or {}
+        self_a = st.get("self_assessment") or {}
         lines += [f"### {sid}", ""]
+        if st.get("consistency") is not None:
+            lines += [f"Rezim odgovaranja: {st.get('answer_mode')} - slaganje samoprocene ucenika (LLM) "
+                      f"sa memorijom: {st.get('consistency')}", ""]
         for a in st.get("answers", []):
             qid = a.get("question_id")
             p = pts.get(qid, {})
             lines += [f"- **{qid}** {q_text.get(qid, '')}",
                       f"  - odgovor: {a.get('answer', '')}",
-                      f"  - plan iz memorije: {plan.get(qid, '?')}",
+                      f"  - ocekivano iz memorije: {plan.get(qid, '?')}"
+                      + (f"; ucenik se procenio: {self_a.get(qid)} (osnov: {', '.join(a.get('osnov') or []) or '-'})"
+                         if qid in self_a else ""),
                       f"  - poeni: {p.get('points', '?')}/2 - {p.get('reason', '')}"]
         lines.append("")
 

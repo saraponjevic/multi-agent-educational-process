@@ -33,6 +33,12 @@ constraints:
 # Stavi  random_seed: null  ako zelis da svako pokretanje bude drugacije.
 random_seed: 42
 
+# Kako simulirani ucenik odgovara na testu (aktivnost test_taking):
+#   memory - dobije CELU memoriju (predznanje + cas) i pitanja i SAM odgovara u skladu sa znanjem
+#            ("zna to i to, pa u skladu s tim odgovori"); izvestaj pokazuje slaganje sa memorijom
+#   plan   - kod unapred odredi tacno/delimicno/pogresno po pokrivenosti ishoda, model to samo glumi
+test_answer_mode: memory
+
 # Profili simuliranih ucenika (agents/students/simple_student.py)
 #   description           - ko je ucenik (LLM ga "glumi" na testu)
 #   prior_knowledge       - sta zna PRE casa (pocetna memorija)

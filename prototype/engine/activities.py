@@ -12,9 +12,10 @@ Aktivnost se opisuje u config/agents.yaml:
 
 Engine za svakog ucesnika:
     1. ucita ucenika iz zajednickog stanja (njegovu MEMORIJU);
-       pre prvog dela casa ucenik dobija PREDZNANJE po ishodima (set_prior_outcomes),
+       pre prvog dela casa ucenik dobija PREDZNANJE po ishodima (set_prior_outcomes) -
+       iste delove znanja kao sa casa, samo unapred (predznanje i cas se tretiraju isto),
     2. pozove odgovarajucu funkciju interfejsa (receive / take_test);
-       za test procita IZ GRAFA koliko ucenik zna svaki ishod (predznanje + cas) i prosledi mu to,
+       za test uceniku preda CELU MEMORIJU + procene po ishodu IZ GRAFA (predznanje + cas),
     3. sacuva memoriju nazad u stanje,
     4. rezultat aktivnosti upise u results[<id aktivnosti>] - kao da je agent
        (zato ga sledeci agent, npr. answer_grader, dobija kao obican ulaz).
@@ -37,7 +38,9 @@ def act_learn(student, resource: dict, ctx: dict) -> dict | None:
     if not piece:
         return None
     if ctx.get("outcome_order") is not None:
-        student.set_prior_outcomes(ctx["outcome_order"])       # predznanje - samo prvi put
+        # predznanje - samo prvi put; isti delovi znanja kao sa casa, samo dobijeni unapred
+        student.set_prior_outcomes(ctx["outcome_order"], (resource or {}).get("segments"),
+                                   ctx.get("outcome_text"))
     res = student.receive(piece)
     summary = student.summary()
     emit("student_learned", student=student.id, piece=piece.get("id"), concept=piece.get("concept"),
@@ -49,14 +52,20 @@ def act_learn(student, resource: dict, ctx: dict) -> dict | None:
 
 def act_take_test(student, resource: dict, ctx: dict) -> dict:
     """
-    Ucenik radi test (resource = izlaz test_generator-a) koristeci samo svoje znanje.
-    Sa grafom: znanje po ishodu se CITA IZ GRAFA (procene predznanje + cas), bez grafa iz memorije.
+    Ucenik radi test (resource = izlaz test_generator-a) U SKLADU SA SVOJIM ZNANJEM.
+    Aktivnost uzme CELU MEMORIJU ucenika (predznanje + cas) i pitanja i preda ih uceniku:
+    "on zna to i to, pa u skladu s tim odgovori". Sa grafom se uz memoriju dodaju i
+    procene po ishodu PROCITANE IZ GRAFA (predznanje + cas).
     """
     questions = (resource or {}).get("questions", [])
-    known = (ctx.get("knowledge") or {}).get(student.id)
-    result = student.take_test(questions, known)
+    knowledge = student.knowledge()
+    estimates = (ctx.get("knowledge") or {}).get(student.id)
+    if estimates:
+        knowledge["estimates"] = estimates
+    result = student.take_test(questions, knowledge)
     emit("student_answered", student=student.id, answers=result.get("answers", []),
-         plan=result.get("answer_plan"), phase=ctx["phase"])
+         plan=result.get("answer_plan"), self_assessment=result.get("self_assessment"),
+         consistency=result.get("consistency"), phase=ctx["phase"])
     return result
 
 
@@ -144,6 +153,7 @@ def make_activity_node(spec, registry, phase_name: str, kg=None):
             # redosled ishoda po preduslovima -> za predznanje ucenika (iz grafa; bez grafa iz delova casa)
             structure = km.structure_from_graph(kg) if kg is not None else                 km.structure_from_segments((resource or {}).get("segments", []))
             ctx["outcome_order"] = km.ordered_outcomes(structure)
+            ctx["outcome_text"] = {n["id"]: n.get("text") or n["id"] for n in structure["nodes"]}
         if spec.action == "take_test" and kg is not None:
             ctx["knowledge"] = graph_context.knowledge_estimates(kg, ("predznanje", "cas"))
             say(f"      [test] znanje ucenika procitano iz grafa: {ctx['knowledge']}")
