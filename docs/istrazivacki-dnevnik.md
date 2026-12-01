@@ -100,3 +100,13 @@ Detaljnije istraživanje **arhitektura multiagentskih sistema**, kao i identifik
 - Materijal za fazu 3 -ručno je napravljen. Sledeći korak je da agenti iz faza 1 i 2, uz dobra uputstva, sami naprave sličan materijal, pa da uporedim ručni i generisani.
 - Generalizacija na druge oblasti. Sve što je zakucano za klasifikaciju treba da postane generičko. Potreban je agent generator učenika: od ranije faze dobije domen i napravi raznorodne učenike za taj domen (sa udelom boljih i slabijih). Proba: ulaz iz potpuno druge oblasti, npr. hemija.
 Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaju jednostavno, a otvorena pitanja i kod ocenjuje LLM.
+
+### Realizovane aktivnosti
+
+**28.11.2026. – Realizacija sugestija profesora**
+
+- Predznanje i naučeno na času čine jedinstvenu memoriju učenika (razlikuju se samo po izvoru); test se radi na osnovu cele memorije.
+- Agenti faze 1 sami generišu oblast, studiju slučaja i ograničenja.
+- Sistem je generalizovan na proizvoljnu oblast.
+- Dodat je agent generator učenika koji za datu oblast pravi raznorodne učenike sa udelom slabijih, prosečnih i boljih.
+- Pitanja sa ponuđenim odgovorima ocenjuje kod, a otvorena pitanja i kod ocenjuje LLM.
