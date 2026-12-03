@@ -110,3 +110,10 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
 - Sistem je generalizovan na proizvoljnu oblast.
 - Dodat je agent generator učenika koji za datu oblast pravi raznorodne učenike sa udelom slabijih, prosečnih i boljih.
 - Pitanja sa ponuđenim odgovorima ocenjuje kod, a otvorena pitanja i kod ocenjuje LLM.
+
+**29.11.2026. – Pravi preduslovi izmedju ishoda (struktura znanja)**
+- Agent za ishode (LLM) za svaki ishod navodi od kojih ranijih ishoda stvarno zavisi;
+  kod dozvoljava samo ranije ishode (nema kruga) i upisuje ih u graf znanja.
+- Stanje znanja (sledece za ucenje, provera pogadjanja) koristi te preduslove,
+  pa graf moze da se racva; stari nacin (lanac po redosledu tema) ostaje kao rezerva.
+- Agent za plan postuje preduslove (ishod nije na ranijem casu od svog preduslova).
