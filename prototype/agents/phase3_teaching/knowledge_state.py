@@ -12,7 +12,8 @@ STATUS: pravi agent (bez LLM-a). Cita STVARNO stanje iz memorije ucenika posle c
     stanje znanja  = skup savladanih ishoda
     spoljna ivica  = nesavladani ishodi ciji su svi preduslovi savladani (sledece za ucenje)
 
-Struktura znanja (graf preduslova medju ishodima) se izvodi iz grafa preduslova medju temama.
+Struktura znanja (graf preduslova medju ishodima): preduslovi koje je naveo agent za ishode;
+ako ih nema - izvodi se iz grafa preduslova medju temama (agents/knowledge_model.py).
 
 Upis u graf (isti zajednicki graf - stanje znanja su samo nove veze od cvora :Ucenik):
     :Ishod_O2 :ishodImaPreduslov :Ishod_O1 .
@@ -28,7 +29,8 @@ def run(data: dict) -> dict:
     segments = (data["inputs"].get("teacher") or {}).get("segments", [])
     kg = data.get("kg")
     topics = graph_context.topics(kg) if kg else []
-    structure = km.structure_from_graph(kg) if kg else km.structure_from_segments(segments)
+    outcomes = (data["inputs"].get("learning_outcomes") or {}).get("outcomes")
+    structure = km.structure_from_graph(kg) if kg else km.structure_from_segments(segments, outcomes)
 
     units = {}
     for s in segments:

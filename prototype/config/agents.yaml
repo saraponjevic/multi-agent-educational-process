@@ -253,6 +253,7 @@ agents:
     type: local
     function: "agents.phase3_teaching.knowledge_state"
     requires: [learning, teacher]
+    optional: [learning_outcomes]   # preduslovi medju ishodima (kad radi bez grafa)
 
   - id: activity_tracking
     name: "Agent za pracenje nastavnih aktivnosti"

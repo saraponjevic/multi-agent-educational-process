@@ -19,12 +19,18 @@ def run(data: dict) -> dict:
     # ishode cita iz GRAFA (sa kompetencijama i pokazateljima), ne kao tekst od agenta za ishode
     outcomes = graph_context.outcomes(kg) if kg else \
         (data["inputs"].get("learning_outcomes") or {}).get("outcomes", [])
+    # preduslovi medju ishodima (naveo ih agent za ishode) - plan ih mora postovati
+    prereq = {o["id"]: o.get("prerequisites") for o in
+              (data["inputs"].get("learning_outcomes") or {}).get("outcomes", [])
+              if isinstance(o, dict) and o.get("id") and o.get("prerequisites")}
+    prereq_text = (f"Preduslovi medju ishodima (ishod: ishodi koje zahteva): {to_text(prereq)}\n"
+                   "Ishod ne sme biti u RANIJOJ jedinici od svojih preduslova.\n" if prereq else "")
 
     user = f"""Kurs: {course['topic']}
 Broj nastavnih jedinica: {course['num_units']}
 Nastavni ishodi:
 {to_text(outcomes)}
-
+{prereq_text}
 Napravi nastavni plan sa tacno {course['num_units']} jedinica. Svaki ishod mora biti pokriven bar jednom jedinicom.
 Pisi na jeziku: {course['language']}.
 Vrati JSON:

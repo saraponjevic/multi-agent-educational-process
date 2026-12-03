@@ -94,7 +94,7 @@
 
 :ishodImaPreduslov a owl:ObjectProperty , owl:TransitiveProperty ;
     rdfs:domain :NastavniIshod ; rdfs:range :NastavniIshod ;
-    rdfs:comment "STRUKTURA ZNANJA: ishod zahteva prethodno savladan ishod. Izvodi se iz :imaPreduslov medju temama preko jedinica." .
+    rdfs:comment "STRUKTURA ZNANJA: ishod zahteva prethodno savladan ishod. Navodi ga agent za ishode (stvarna zavisnost); ako ga nema, izvodi se iz :imaPreduslov medju temama preko jedinica." .
 
 :savladaoIshod a owl:ObjectProperty ;
     rdfs:domain :Ucenik ; rdfs:range :NastavniIshod ;

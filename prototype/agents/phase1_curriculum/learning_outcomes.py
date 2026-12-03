@@ -2,8 +2,18 @@
 Agent za definisanje nastavnih ishoda.          *** KLJUCNI AGENT (LLM) ***
 
 Ulaz:  tema kursa, kompetencije, predznanje
-Izlaz: {"outcomes": [{"id": "O1", "competency": "K1", "text": "...", "level": "...", "indicator": "..."}]}
-Graf:  Kompetencija --imaIshod--> NastavniIshod   (vidi write_graph na dnu)
+Izlaz: {"outcomes": [{"id": "O1", "competency": "K1", "text": "...", "level": "...", "indicator": "...",
+                      "prerequisites": []},
+                     {"id": "O3", ..., "prerequisites": ["O1"]}]}
+Graf:  Kompetencija --imaIshod--> NastavniIshod
+       NastavniIshod --ishodImaPreduslov--> NastavniIshod      (vidi write_graph na dnu)
+
+PREDUSLOVI MEDJU ISHODIMA (struktura znanja):
+  Model za svaki ishod navodi od kojih ISHODA OVOG KURSA on STVARNO zavisi (bez kog ishoda se ovaj
+  ne moze savladati) - to NIJE isto sto i "prethodni ishod": dva ishoda mogu oba zavisiti od O1,
+  a ne zavisiti jedan od drugog (racvanje, a ne lanac).
+  Kod posle proveri: dozvoljeni su samo RANIJI ishodi (manji redni broj) -> nema kruga.
+  Ako model ne navede preduslove (npr. mock rezim), sistem ih kao ranije izvodi iz redosleda tema.
 
 OVO JE UZOR kako izgleda "pravi" agent:
   1. iz `data` uzmes sta ti treba
@@ -30,28 +40,58 @@ Zahtevi: {course.get('requirements', '')}
 Kompetencije koje treba razviti: {to_text(competencies)}
 Predznanje ucenika: {to_text(prior)}
 
-Definisi 3 do 5 merljivih nastavnih ishoda. Svaki ishod vezi za jednu kompetenciju (polje "competency" = oznaka kompetencije, npr. K1).
+Definisi 3 do 5 merljivih nastavnih ishoda, poredjanih od osnovnijih ka slozenijim.
+Svaki ishod vezi za jednu kompetenciju (polje "competency" = oznaka kompetencije, npr. K1).
+Za svaki ishod navedi i "prerequisites": oznake RANIJIH ishoda ovog kursa bez kojih se taj ishod
+STVARNO ne moze savladati (npr. da bi izracunao brzinu, mora znati sta je brzina).
+  - Navedi samo stvarnu zavisnost, NE samo zato sto je ishod ranije u spisku.
+  - Dva ishoda mogu zavisiti od istog osnovnog ishoda, a ne zavisiti jedan od drugog.
+  - Prvi ishod i ishodi koji se mogu nauciti nezavisno imaju prazan spisak [].
 Pisi na jeziku: {course['language']}.
 Vrati JSON u formatu:
-{{"outcomes": [{{"id": "O1", "competency": "K1", "text": "Ucenik ce moci da ...", "level": "pamcenje|razumevanje|primena|analiza|sinteza|evaluacija", "indicator": "sta ucenik konkretno pokazuje/predaje"}}]}}"""
+{{"outcomes": [{{"id": "O1", "competency": "K1", "text": "Ucenik ce moci da ...", "level": "pamcenje|razumevanje|primena|analiza|sinteza|evaluacija", "indicator": "sta ucenik konkretno pokazuje/predaje", "prerequisites": []}}]}}"""
 
     fallback = {"outcomes": [
         {"id": "O1", "competency": "K1", "text": "Ucenik objasnjava osnovni pojam teme", "level": "razumevanje",
-         "indicator": "daje definiciju i primer"},
+         "indicator": "daje definiciju i primer", "prerequisites": []},
         {"id": "O2", "competency": "K2", "text": "Ucenik primenjuje znanje na jednostavnom zadatku", "level": "primena",
-         "indicator": "resava zadatak"},
+         "indicator": "resava zadatak", "prerequisites": ["O1"]},
     ]}
-    return ask_json(SYSTEM, user, fallback)
+    result = ask_json(SYSTEM, user, fallback)
+    clean_prerequisites(result.get("outcomes") or [])
+    return result
+
+
+def clean_prerequisites(outcomes: list):
+    """
+    Preduslovi smeju biti samo RANIJI ishodi iz istog spiska (zato graf preduslova nikad nema krug).
+    Ako model nije dao preduslove ni za jedan ishod, polje se brise -> sistem koristi stari nacin
+    (izvodjenje iz redosleda tema u planu).
+    """
+    outcomes[:] = [o for o in outcomes if isinstance(o, dict) and o.get("id")]
+    if not any("prerequisites" in o for o in outcomes):
+        return
+    seen = []
+    for o in outcomes:
+        given = o.get("prerequisites") or []
+        given = [given] if isinstance(given, str) else given
+        o["prerequisites"] = [p for p in dict.fromkeys(str(x).strip() for x in given) if p in seen]
+        seen.append(o["id"])
 
 def write_graph(result: dict, g):
     """
     GRAF: rezultat agenta -> cvorovi i veze.
         :Komp_K1  :imaIshod  :Ishod_O1 .
         :Ishod_O1 a :NastavniIshod ; rdfs:label "..." ; :nivo "primena" .
+        :Ishod_O3 :ishodImaPreduslov :Ishod_O1 .        (preduslovi koje je naveo model)
     Pokazatelj (indicator) NE upisuje ovaj agent - to je posao agenta za pokazatelje.
     """
-    for o in result.get("outcomes", []):
+    outcomes = [o for o in result.get("outcomes", []) if isinstance(o, dict) and o.get("id")]
+    for o in outcomes:
         ishod = g.node("NastavniIshod", f"Ishod_{o['id']}", label=o.get("text"))
         g.value(ishod, "nivo", o.get("level"))
         if o.get("competency"):
             g.link(g.ref(f"Komp_{o['competency']}"), "imaIshod", ishod)
+    for o in outcomes:
+        for p in o.get("prerequisites") or []:
+            g.link(g.ref(f"Ishod_{o['id']}"), "ishodImaPreduslov", g.ref(f"Ishod_{p}"))

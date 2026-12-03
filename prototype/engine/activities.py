@@ -179,7 +179,9 @@ def make_activity_node(spec, registry, phase_name: str, kg=None):
         ctx = {"phase": spec.phase, "round": rnd, "iteration": iteration}
         if spec.action == "learn":
             # redosled ishoda po preduslovima -> za predznanje ucenika (iz grafa; bez grafa iz delova casa)
-            structure = km.structure_from_graph(kg) if kg is not None else                 km.structure_from_segments((resource or {}).get("segments", []))
+            outcomes = ((state.get("results") or {}).get("learning_outcomes") or {}).get("outcomes")
+            structure = km.structure_from_graph(kg) if kg is not None else \
+                km.structure_from_segments((resource or {}).get("segments", []), outcomes)
             ctx["outcome_order"] = km.ordered_outcomes(structure)
             ctx["outcome_text"] = {n["id"]: n.get("text") or n["id"] for n in structure["nodes"]}
         if spec.action == "take_test" and kg is not None:
