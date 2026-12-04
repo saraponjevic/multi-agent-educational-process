@@ -117,3 +117,16 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
 - Stanje znanja (sledece za ucenje, provera pogadjanja) koristi te preduslove,
   pa graf moze da se racva; stari nacin (lanac po redosledu tema) ostaje kao rezerva.
 - Agent za plan postuje preduslove (ishod nije na ranijem casu od svog preduslova).
+
+---
+
+## Nedelja 7
+
+**Period:** 02.12.2026 – 08.12.2026.
+
+**04.12.2026. – Agent za identifikaciju kompetencija (LLM)**
+- Kompetencije se više ne zadaju fiksno, nego ih agent izvodi iz oblasti, obrazovnih potreba
+  i studije slučaja koje daje agent za analizu potreba. Svaka je vezana za potrebe koje pokriva.
+- Proba na hemijskim reakcijama i praistoriji pokazala je da kompetencije zavise od domena.
+- Zapažanje: kvalitet kompetencija zavisi od analize potreba. Kod hemije je studija slučaja suzila
+  ceo kurs, pa obuhvat treba preciznije zadati već na ulazu.
