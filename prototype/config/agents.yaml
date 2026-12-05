@@ -26,7 +26,7 @@
 # =====================================================================
 
 settings:
-  max_feedback_iterations: 1   # koliko puta najviše evaluacija može vratiti tok nazad (svaka dorada = još LLM poziva)
+  max_feedback_iterations: 0   # koliko puta najviše evaluacija može vratiti tok nazad (svaka dorada = još LLM poziva)
   quality_threshold: 60        # ispod ove ocene evaluator trazi doradu (ocena = prosek testa; pocetnik namerno
                                # dobija ~10-30, pa bi prag 75 trazio doradu u SVAKOM pokretanju)
   stop_on_error: true          # ako agent pukne, prekini rad (ne trosi LLM kvotu uzalud)

@@ -70,16 +70,26 @@ def scope_leaks(course: dict, texts: dict) -> str:
     lekcija, zadataka i testa. Pogodak ne mora biti greska (rec moze biti pomenuta u drugom smislu) -
     zato se rezultat proverava rucno.
     """
-    exclude = (course.get("scope") or {}).get("exclude") or []
+    scope = course.get("scope") or {}
+    exclude = scope.get("exclude") or []
     if not exclude:
         return "- (nije zadato)"
+    stems_of = lambda text: {w[:5] for w in re.findall(r"[a-z]+", norm(text))   # noqa: E731
+                             if len(w) >= 5 and w not in STOP}
+    # reci koje su deo SAME TEME ili onoga sto ULAZI (npr. "hemijsk-" u kursu o hemijskim reakcijama)
+    # nisu znak izlaska van obuhvata - ne broje se
+    allowed = stems_of(" ".join([course.get("topic", ""), course.get("domain") or "", *(scope.get("include") or [])]))
+    allowed |= {"zadat", "zadac", "ucenik", "ucenic"}          # opste reci iz svakog materijala
     out = []
     for item in exclude:
-        stems = {w[:5] for w in re.findall(r"[a-z]+", norm(item)) if len(w) >= 5 and w not in STOP}
-        hits = {name: sum(len(re.findall(r"\b" + s, norm(t))) for s in stems) for name, t in texts.items()}
-        found = ", ".join(f"{k} {v}" for k, v in hits.items() if v)
-        out.append(f"\"{item}\": {found or 'nema pogodaka'}")
-    return "; ".join(out)
+        stems = sorted(stems_of(item) - allowed)
+        per_stem = []
+        for s in stems:
+            hits = {name: len(re.findall(r"\b" + s, norm(t))) for name, t in texts.items()}
+            if any(hits.values()):
+                per_stem.append(f"{s}- (" + ", ".join(f"{k} {v}" for k, v in hits.items() if v) + ")")
+        out.append(f"\"{item}\": {'; '.join(per_stem) or 'nema pogodaka'}")
+    return " ‖ ".join(out)
 
 
 def learned_without_prereq(student: dict, outcomes: list) -> tuple[int, int]:
