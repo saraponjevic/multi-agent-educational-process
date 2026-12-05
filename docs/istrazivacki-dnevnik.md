@@ -140,3 +140,5 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
   nastavlja od mesta gde je stalo i ne troši limit za već urađene korake.
 - Skripta za proveru pokretanja: pokazuje da li je pokretanje kompletno (bez grešaka i preskočenih
   agenata) i da li su izabrana pokretanja uporediva (isti model, seed i sastav učenika).
+- Skripta za poređenje pokretanja proširena je na tri i više pokretanja. Pravi uporednu tabelu po fazama:
+  granularnost kurikuluma i materijala, poštovanje obuhvata, usvajanje na času i rezultate testa po nivou učenika.
