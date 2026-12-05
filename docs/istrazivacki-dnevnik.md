@@ -124,12 +124,12 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
 
 **Period:** 02.12.2026 – 08.12.2026.
 
-**04.12.2026. – Agent za identifikaciju kompetencija (LLM)**
+**04.12.2026. – Agent za identifikaciju kompetencija i agent za analizu postojecih kurikuluma**
 - Kompetencije se više ne zadaju fiksno, nego ih agent izvodi iz oblasti, obrazovnih potreba
   i studije slučaja koje daje agent za analizu potreba. Svaka je vezana za potrebe koje pokriva.
-- Proba na hemijskim reakcijama i praistoriji pokazala je da kompetencije zavise od domena.
-- Zapažanje: kvalitet kompetencija zavisi od analize potreba. Kod hemije je studija slučaja suzila
-  ceo kurs, pa obuhvat treba preciznije zadati već na ulazu.
+- Implementiran agent za analizu postojećih kurikuluma (LLM). Ako dobije izvod iz zvaničnog programa,
+  analizira samo taj tekst. Ako ga ne dobije, iz znanja modela opisuje šta se tipično uči iz teme na tom
+  uzrastu, bez izmišljenih naziva dokumenata, i označava da izvor nije proveren.
 
 **05.12.2026. – Ulaz sa poljima, nastavak posle limita i provera pokretanja**
 - Ulaz u sistem više nije samo tema. Korisnik može da zada ciljnu grupu, predmet, broj časova,

@@ -9,7 +9,7 @@ function Rich({ text }) {
 // ULAZ SA POLJIMA: obavezna je samo tema. Popunjeno polje agenti NE menjaju (pravilo),
 // prazno polje popunjava agent za analizu potreba (u izvestaju: "predlog sistema").
 const EMPTY = { topic: '', target_group: '', subject: '', num_units: '', include: '', exclude: '',
-                requirements: '', session: '' }
+                requirements: '', curriculum_source: '', session: '' }
 const lines = (text) => text.split(/\n|,/).map((x) => x.trim()).filter(Boolean)
 
 // Levo: razgovor. Korisnik zada kurs (tema + opciona polja), sistem pise sta se desava.
@@ -35,6 +35,7 @@ export function Chat({ messages, busy, onStart, onOpenArtifact }) {
       include: lines(form.include),
       exclude: lines(form.exclude),
       requirements: form.requirements.trim(),
+      curriculum_source: form.curriculum_source.trim(),
       session: form.session.trim(),
     })
     setForm({ ...EMPTY, session: '' })
@@ -89,6 +90,10 @@ export function Chat({ messages, busy, onStart, onOpenArtifact }) {
             </label>
             <label>Dodatni zahtevi
               <input value={form.requirements} onChange={set('requirements')} placeholder="više primera iz Srbije" />
+            </label>
+            <label>Izvod iz nastavnog programa <span className="muted">(ishodi i sadržaji teme; bez njega agent radi iz znanja modela)</span>
+              <textarea rows="3" value={form.curriculum_source} onChange={set('curriculum_source')}
+                        placeholder="nalepi deo zvaničnog programa za ovu temu" />
             </label>
             <label>Ime pokretanja <span className="muted">(za nastavak posle limita; isto ime = nastavi)</span>
               <input value={form.session} onChange={set('session')} placeholder="praistorija" />

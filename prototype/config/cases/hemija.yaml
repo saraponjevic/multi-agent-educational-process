@@ -18,4 +18,6 @@ exclude:                      # sta NE ulazi (granica obuhvata)
   - "izjednacavanje jednacina i zakon odrzanja mase"
   - "kolicina supstance (mol) i racunski zadaci"
 requirements: ""
+# curriculum_source: "config/cases/izvori/hemija.txt"   # opciono: izvod iz zvanicnog programa (tekst ili .txt fajl);
+#                                                     # bez njega agent za postojece kurikulume radi iz znanja modela
 session: "hemija"             # ime za nastavak posle limita

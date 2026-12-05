@@ -16,4 +16,6 @@ exclude:                      # sta NE ulazi (granica obuhvata)
   - "hemijska jednacina fotosinteze"
   - "celijska grada i tkiva biljaka"
 requirements: ""
+# curriculum_source: "config/cases/izvori/biologija.txt"   # opciono: izvod iz zvanicnog programa (tekst ili .txt fajl);
+#                                                     # bez njega agent za postojece kurikulume radi iz znanja modela
 session: "biologija"          # ime za nastavak posle limita

@@ -37,6 +37,7 @@ USER_FIELDS = {
     "include":      "sta OBAVEZNO ulazi (spisak)",
     "exclude":      "sta NE ulazi - granica obuhvata (spisak)",
     "requirements": "dodatni zahtevi (slobodan tekst)",
+    "curriculum_source": "izvod iz zvanicnog nastavnog programa (tekst ili putanja do .txt/.md fajla)",
 }
 
 

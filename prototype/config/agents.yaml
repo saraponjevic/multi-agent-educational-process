@@ -83,7 +83,7 @@ agents:
         advanced:     {learning_probability: 0.9,  prior_outcomes_share: 0.5}
       spread: 0.07                # raznorodnost: +- odstupanje verovatnoce usvajanja unutar nivoa
 
-  - id: existing_curricula_analysis
+  - id: existing_curricula_analysis   # KLJUCNI (LLM) - iz izvoda programa (curriculum_source) ili znanja modela
     name: "Agent za analizu postojecih kurikuluma"
     phase: curriculum_design
     step: 1
@@ -105,6 +105,7 @@ agents:
     type: local
     function: "agents.phase1_curriculum.learning_outcomes"
     requires: [competency_identification, prior_knowledge_analysis]
+    optional: [existing_curricula_analysis]   # ishodi iz nastavnog programa kao polazna tacka
 
   - id: curriculum_structure   # KLJUCNI (LLM)
     name: "Agent za strukturiranje nastavnog plana"

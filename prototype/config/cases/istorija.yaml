@@ -15,4 +15,6 @@ exclude:                      # sta NE ulazi (granica obuhvata)
   - "metalno doba (bakarno, bronzano, gvozdeno)"
   - "prve civilizacije i pronalazak pisma"
 requirements: ""
+# curriculum_source: "config/cases/izvori/istorija.txt"   # opciono: izvod iz zvanicnog programa (tekst ili .txt fajl);
+#                                                     # bez njega agent za postojece kurikulume radi iz znanja modela
 session: "istorija"           # ime za nastavak posle limita

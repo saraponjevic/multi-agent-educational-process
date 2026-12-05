@@ -1,7 +1,8 @@
 """
 Agent za definisanje nastavnih ishoda.          *** KLJUCNI AGENT (LLM) ***
 
-Ulaz:  tema kursa, kompetencije, predznanje
+Ulaz:  tema kursa, kompetencije, predznanje, obuhvat,
+       opciono: ishodi iz nastavnog programa (agent za analizu postojecih kurikuluma)
 Izlaz: {"outcomes": [{"id": "O1", "competency": "K1", "text": "...", "level": "...", "indicator": "...",
                       "prerequisites": []},
                      {"id": "O3", ..., "prerequisites": ["O1"]}]}
@@ -33,6 +34,15 @@ def run(data: dict) -> dict:
     course = data["course"]
     competencies = (data["inputs"].get("competency_identification") or {}).get("competencies", [])
     prior = (data["inputs"].get("prior_knowledge_analysis") or {}).get("prerequisites", [])
+    # ishodi iz nastavnog programa (agent za analizu postojecih kurikuluma) - polazna tacka, ne izmisljamo
+    program = data["inputs"].get("existing_curricula_analysis") or {}
+    program_text = ""
+    if program.get("outcomes"):
+        origin = ("iz zvanicnog programa" if program.get("source") == "dokument"
+                  else "tipicni za ovaj uzrast (znanje modela, nije provereno)")
+        program_text = (f"Ishodi {origin} - osloni se na njih i prilagodi ih kursu:\n{to_text(program['outcomes'])}\n"
+                        + (f"NE ulazi (uci se kasnije): {to_text(program['not_at_this_level'])}\n"
+                           if program.get("not_at_this_level") else ""))
 
     user = f"""Kurs: {course['topic']}
 Ciljna grupa: {course.get('target_group', '')}
@@ -41,7 +51,7 @@ Zahtevi: {course.get('requirements', '')}
 Kompetencije koje treba razviti: {to_text(competencies)}
 Predznanje ucenika: {to_text(prior)}
 {scope_text(course)}
-
+{program_text}
 Definisi 3 do 5 merljivih nastavnih ishoda, poredjanih od osnovnijih ka slozenijim.
 Svaki ishod vezi za jednu kompetenciju (polje "competency" = oznaka kompetencije, npr. K1).
 Za svaki ishod navedi i "prerequisites": oznake RANIJIH ishoda ovog kursa bez kojih se taj ishod

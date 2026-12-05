@@ -17,4 +17,6 @@ include:                      # sta OBAVEZNO ulazi
 exclude:                      # sta NE ulazi (granica obuhvata)
   - "prve civilizacije i pismo"
 requirements: ""
+# curriculum_source: "config/cases/izvori/primer_praistorija.txt"   # opciono: izvod iz zvanicnog programa (tekst ili .txt fajl);
+#                                                     # bez njega agent za postojece kurikulume radi iz znanja modela
 session: "primer_praistorija" # ime za nastavak posle limita (opciono)
