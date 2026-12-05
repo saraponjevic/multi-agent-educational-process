@@ -6,10 +6,18 @@ function Rich({ text }) {
     part.startsWith('**') ? <b key={i}>{part.slice(2, -2)}</b> : <span key={i}>{part}</span>)
 }
 
-// Levo: razgovor. Korisnik upise temu, sistem pise sta se desava (faze, artefakti, greske).
+// ULAZ SA POLJIMA: obavezna je samo tema. Popunjeno polje agenti NE menjaju (pravilo),
+// prazno polje popunjava agent za analizu potreba (u izvestaju: "predlog sistema").
+const EMPTY = { topic: '', target_group: '', subject: '', num_units: '', include: '', exclude: '',
+                requirements: '', session: '' }
+const lines = (text) => text.split(/\n|,/).map((x) => x.trim()).filter(Boolean)
+
+// Levo: razgovor. Korisnik zada kurs (tema + opciona polja), sistem pise sta se desava.
 export function Chat({ messages, busy, onStart, onOpenArtifact }) {
-  const [topic, setTopic] = useState('')
+  const [form, setForm] = useState(EMPTY)
+  const [details, setDetails] = useState(false)
   const box = useRef(null)
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
 
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight
@@ -17,10 +25,20 @@ export function Chat({ messages, busy, onStart, onOpenArtifact }) {
 
   function submit(e) {
     e.preventDefault()
-    const t = topic.trim()
-    if (!t) return
-    onStart(t)
-    setTopic('')
+    const topic = form.topic.trim()
+    if (!topic) return
+    onStart({
+      topic,
+      target_group: form.target_group.trim(),
+      subject: form.subject.trim(),
+      num_units: parseInt(form.num_units, 10) > 0 ? parseInt(form.num_units, 10) : null,
+      include: lines(form.include),
+      exclude: lines(form.exclude),
+      requirements: form.requirements.trim(),
+      session: form.session.trim(),
+    })
+    setForm({ ...EMPTY, session: '' })
+    setDetails(false)
   }
 
   return (
@@ -39,9 +57,44 @@ export function Chat({ messages, busy, onStart, onOpenArtifact }) {
           </div>
         ))}
       </div>
-      <form className="ask" onSubmit={submit}>
-        <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Želim kurs o …" autoComplete="off" />
-        <button type="submit" disabled={busy}>Pokreni</button>
+      <form className="ask-form" onSubmit={submit}>
+        <div className="ask">
+          <input value={form.topic} onChange={set('topic')} placeholder="Tema / nastavna jedinica, npr. Praistorija"
+                 autoComplete="off" />
+          <button type="submit" disabled={busy}>Pokreni</button>
+        </div>
+        <button type="button" className="ghost details-toggle" onClick={() => setDetails(!details)}>
+          {details ? '▾' : '▸'} Detalji kursa (opciono)
+        </button>
+        {details && (
+          <div className="fields">
+            <p className="hint">Popunjeno polje agenti poštuju i ne menjaju. Prazno polje predlaže sistem.</p>
+            <label>Kome je namenjen
+              <input value={form.target_group} onChange={set('target_group')} placeholder="učenici 5. razreda osnovne škole" />
+            </label>
+            <div className="row">
+              <label>Predmet / oblast
+                <input value={form.subject} onChange={set('subject')} placeholder="Istorija" />
+              </label>
+              <label className="narrow">Broj časova
+                <input type="number" min="1" max="10" value={form.num_units} onChange={set('num_units')} placeholder="1" />
+              </label>
+            </div>
+            <label>Šta obavezno ulazi <span className="muted">(svaka stavka u novom redu)</span>
+              <textarea rows="2" value={form.include} onChange={set('include')}
+                        placeholder={'kameno doba\nnačin života ljudi'} />
+            </label>
+            <label>Šta ne ulazi <span className="muted">(granica obuhvata)</span>
+              <textarea rows="2" value={form.exclude} onChange={set('exclude')} placeholder="metalno doba" />
+            </label>
+            <label>Dodatni zahtevi
+              <input value={form.requirements} onChange={set('requirements')} placeholder="više primera iz Srbije" />
+            </label>
+            <label>Ime pokretanja <span className="muted">(za nastavak posle limita; isto ime = nastavi)</span>
+              <input value={form.session} onChange={set('session')} placeholder="praistorija" />
+            </label>
+          </div>
+        )}
       </form>
     </section>
   )

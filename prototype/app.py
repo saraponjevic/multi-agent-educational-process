@@ -10,7 +10,9 @@ DOGADJAJE (engine/events.py) React stranici (folder frontend/).
 
 API:
     GET  /api/system            opis sistema: faze, koraci, agenti, aktivnosti, ucenici, LLM rezim
-    POST /api/start             {"topic": "..."} -> pokreni simulaciju u pozadini
+    POST /api/start             {"topic": "...", "target_group": "...", "subject": "...", "num_units": 1,
+                                 "include": [...], "exclude": [...], "requirements": "...", "session": "..."}
+                                -> pokreni simulaciju u pozadini (sve osim teme je opciono)
     GET  /api/events?since=N    dogadjaji od rednog broja N (stranica pita svakih pola sekunde)
     GET  /api/runs              spisak snimaka ranijih pokretanja (output/events_*.json)
     GET  /api/replay?name=...   dogadjaji jednog snimka
@@ -58,11 +60,11 @@ def _running() -> bool:
     return bool(_run["thread"] and _run["thread"].is_alive())
 
 
-def _start(topic: str):
+def _start(user_input: dict, session: str = ""):
     def work():
         _run["error"] = None
         try:
-            run_simulation(topic=topic or None, verbose=False)
+            run_simulation(verbose=False, session=session or None, user_input=user_input)
         except Exception as e:
             traceback.print_exc()
             _run["error"] = str(e)
@@ -78,6 +80,14 @@ def _start(topic: str):
 # ----------------------------------------------------------------------
 class StartRequest(BaseModel):
     topic: str = ""
+    # ULAZ SA POLJIMA (sve opciono; vidi USER_FIELDS u engine/simulation.py)
+    target_group: str = ""
+    subject: str = ""
+    num_units: int | None = None
+    include: list[str] | str = []
+    exclude: list[str] | str = []
+    requirements: str = ""
+    session: str = ""        # ime pokretanja za nastavak posle limita (vidi engine/llm.py)
 
 
 @app.get("/api/system")
@@ -91,7 +101,8 @@ def system():
 def start(req: StartRequest):
     if _running():
         raise HTTPException(409, "simulacija vec radi - sacekaj da se zavrsi")
-    _start(req.topic.strip())
+    user_input = req.model_dump(exclude={"session"})
+    _start(user_input, req.session.strip())
     return {"ok": True}
 
 

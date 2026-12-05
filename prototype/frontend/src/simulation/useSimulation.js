@@ -86,12 +86,22 @@ export function useSimulation() {
   }, [stopPolling, tick])
 
   // ---------------- akcije za komponente ----------------
-  const start = useCallback(async (topic) => {
+  // input: tema + opciona polja ulaza (components/Chat.jsx)
+  const start = useCallback(async (input) => {
     stopPlayback()
     dispatch({ type: 'reset' })
-    dispatch({ type: 'say', kind: 'user', text: `Želim kurs o: ${topic}` })
+    const extra = [
+      input.target_group && `za: ${input.target_group}`,
+      input.subject && `predmet: ${input.subject}`,
+      input.num_units && `časova: ${input.num_units}`,
+      input.include?.length && `ulazi: ${input.include.join(', ')}`,
+      input.exclude?.length && `ne ulazi: ${input.exclude.join(', ')}`,
+      input.requirements && `zahtevi: ${input.requirements}`,
+    ].filter(Boolean)
+    dispatch({ type: 'say', kind: 'user',
+               text: `Želim kurs o: ${input.topic}${extra.length ? '\n' + extra.join(' · ') : ''}` })
     try {
-      await api.start(topic)
+      await api.start(input)
       startPolling(Date.now() / 1000)
     } catch (e) {
       dispatch({ type: 'say', kind: 'warn', text: `⚠ ${e.message}` })

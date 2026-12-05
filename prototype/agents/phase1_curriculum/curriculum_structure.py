@@ -5,6 +5,7 @@ Ulaz:  nastavni ishodi
 Izlaz: {"units": [{"unit": 1, "title": "...", "topics": [...], "outcomes": ["O1"]}]}
 """
 from agents import graph_context
+from agents.common import scope_text
 from engine.llm import ask_json, to_text
 
 SYSTEM = (
@@ -30,7 +31,7 @@ def run(data: dict) -> dict:
 Broj nastavnih jedinica: {course['num_units']}
 Nastavni ishodi:
 {to_text(outcomes)}
-{prereq_text}
+{prereq_text}{scope_text(course)}
 Napravi nastavni plan sa tacno {course['num_units']} jedinica. Svaki ishod mora biti pokriven bar jednom jedinicom.
 Pisi na jeziku: {course['language']}.
 Vrati JSON:

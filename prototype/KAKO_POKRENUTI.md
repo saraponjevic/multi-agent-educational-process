@@ -25,8 +25,16 @@ python main.py --list             # samo prikaži registrovane agente
 python main.py --graph            # sačuvaj dijagram grafa u docs/graph.md
 python main.py --course "Hemijske reakcije i stehiometrija"   # BILO KOJA tema - dovoljna je samo tema
 python main.py --material manual  # ručni materijal iz course.yaml (klasifikacija) - za poređenje
+python main.py --course "Praistorija" --target-group "učenici 5. razreda" --subject Istorija --units 1 --exclude "metalno doba"
+                                  # ULAZ SA POLJIMA: sve osim teme je opciono; zadato polje agenti ne menjaju
+python main.py --input config/cases/primer_praistorija.yaml   # ista polja iz fajla (kopiraj primer za svoju studiju slučaja)
+python check_runs.py              # da li su poslednja pokretanja kompletna i uporediva (model, seed, učenici)
+python main.py --course "Praistorija" --session praistorija   # ako se potroši limit, pokreni ISTO ponovo (npr. sutra):
+                                  # već dobijeni odgovori modela se čitaju iz output/llm_cache/praistorija/ i ne troše limit
 python main.py --no-kg            # bez grafa znanja (kao ranije)
-python compare_runs.py output/run_A.json output/run_B.json   # uporedi dva pokretanja (ručni vs generisani)
+python compare_runs.py output/run_A.json output/run_B.json output/run_C.json
+                                  # uporedna tabela 2+ pokretanja po fazama (granularnost, obuhvat, čas, test)
+                                  # -> output/poredjenje_<vreme>.md
 python kg_query.py                # SPARQL pravila nad poslednjim sačuvanim grafom
 python kg_query.py knowledge/upiti/plan_kursa.rq   # tvoj SPARQL upit
 ```

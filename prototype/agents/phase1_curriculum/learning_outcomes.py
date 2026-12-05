@@ -20,6 +20,7 @@ OVO JE UZOR kako izgleda "pravi" agent:
   2. napises SYSTEM poruku (ko je agent) i USER poruku (sta tacno da uradi + format)
   3. pozoves ask_json(...) i das mu FALLBACK (hello world odgovor za mock rezim)
 """
+from agents.common import scope_text
 from engine.llm import ask_json, to_text
 
 SYSTEM = (
@@ -39,6 +40,7 @@ Broj nastavnih jedinica: {course['num_units']}
 Zahtevi: {course.get('requirements', '')}
 Kompetencije koje treba razviti: {to_text(competencies)}
 Predznanje ucenika: {to_text(prior)}
+{scope_text(course)}
 
 Definisi 3 do 5 merljivih nastavnih ishoda, poredjanih od osnovnijih ka slozenijim.
 Svaki ishod vezi za jednu kompetenciju (polje "competency" = oznaka kompetencije, npr. K1).

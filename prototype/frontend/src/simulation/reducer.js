@@ -94,6 +94,18 @@ function applyEvent(s, ev) {
       }
     }
 
+    case 'course_update': {         // polja koja korisnik NIJE zadao, a predlozio ih je sistem
+      const f = ev.fields || {}
+      const parts = [
+        f.target_group && `ciljna grupa: **${f.target_group}**`,
+        f.domain && `oblast: **${f.domain}**`,
+        f.case_study && 'studija slučaja',
+        f.constraints?.length && `ograničenja (${f.constraints.length})`,
+      ].filter(Boolean)
+      if (!parts.length) return s
+      return { ...s, messages: [...s.messages, msg('sys', { text: `Predlog sistema – ${parts.join(', ')}` })] }
+    }
+
     case 'phase_start': {
       const order = s.system.phases.map((p) => p.id)
       const idx = order.indexOf(ev.phase)

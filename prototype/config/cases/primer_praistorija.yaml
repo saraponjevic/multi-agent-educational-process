@@ -1,0 +1,20 @@
+# =====================================================================
+#  PRIMER ULAZA SA POLJIMA  (python main.py --input config/cases/primer_praistorija.yaml)
+# ---------------------------------------------------------------------
+#  Ista polja postoje i u formi na platformi (python app.py) i kao zastavice u main.py.
+#  Obavezna je SAMO tema. Polje koje popunis je PRAVILO - agenti ga ne menjaju.
+#  Polje koje izostavis popunjava agent za analizu potreba (u izvestaju pise "predlog sistema").
+#  Ovaj fajl je samo primer - za svoju studiju slucaja napravi kopiju i upisi sta hoces.
+# =====================================================================
+
+topic: "Praistorija"
+target_group: "ucenici 5. razreda osnovne skole"
+subject: "Istorija"
+num_units: 1
+include:                      # sta OBAVEZNO ulazi
+  - "podela praistorije na kameno i metalno doba"
+  - "nacin zivota ljudi u starijem i mladjem kamenom dobu"
+exclude:                      # sta NE ulazi (granica obuhvata)
+  - "prve civilizacije i pismo"
+requirements: ""
+session: "primer_praistorija" # ime za nastavak posle limita (opciono)

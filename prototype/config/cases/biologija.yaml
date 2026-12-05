@@ -1,0 +1,19 @@
+# STUDIJA SLUCAJA 2 - BIOLOGIJA (opisno-pojmovno znanje, grada i uloga; bez racuna i koda)
+#   python main.py --input config/cases/biologija.yaml
+# Sva tri slucaja (istorija, biologija, hemija) imaju popunjena ISTA polja - zbog fer poredjenja.
+
+topic: "Grada biljke - koren, stablo i list"
+target_group: "ucenici 5. razreda osnovne skole"
+subject: "Biologija"
+num_units: 1
+include:                      # sta OBAVEZNO ulazi
+  - "osnovni delovi biljke: koren, stablo i list"
+  - "uloga korena (pricvrscivanje, upijanje vode i mineralnih materija)"
+  - "uloga stabla (nosenje i provodjenje materija)"
+  - "uloga lista (stvaranje hrane na svetlosti, disanje, isparavanje vode)"
+exclude:                      # sta NE ulazi (granica obuhvata)
+  - "cvet, plod i razmnozavanje biljaka"
+  - "hemijska jednacina fotosinteze"
+  - "celijska grada i tkiva biljaka"
+requirements: ""
+session: "biologija"          # ime za nastavak posle limita

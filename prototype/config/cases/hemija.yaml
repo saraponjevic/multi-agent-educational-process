@@ -1,0 +1,21 @@
+# STUDIJA SLUCAJA 3 - HEMIJA (proceduralno znanje: prepoznavanje i zapis promena)
+#   python main.py --input config/cases/hemija.yaml
+# Sva tri slucaja (istorija, biologija, hemija) imaju popunjena ISTA polja - zbog fer poredjenja.
+# Hemija kao poseban predmet pocinje u 7. razredu - zato je obuhvat prilagodjen 5. razredu:
+# bez hemijskih formula, reakcije se zapisuju RECIMA (reaktanti -> produkti).
+
+topic: "Hemijske reakcije"
+target_group: "ucenici 5. razreda osnovne skole"
+subject: "Hemija"
+num_units: 1
+include:                      # sta OBAVEZNO ulazi
+  - "razlika izmedju fizicke i hemijske promene"
+  - "znaci hemijske reakcije: promena boje, mirisa, izdvajanje gasa, svetlost i toplota"
+  - "reaktanti i produkti; zapis reakcije recima (npr. drvo + kiseonik -> pepeo + gasovi)"
+  - "primeri iz svakodnevnog zivota: sagorevanje, rdjanje gvozdja, kiseljenje mleka"
+exclude:                      # sta NE ulazi (granica obuhvata)
+  - "hemijske formule i hemijske jednacine sa simbolima"
+  - "izjednacavanje jednacina i zakon odrzanja mase"
+  - "kolicina supstance (mol) i racunski zadaci"
+requirements: ""
+session: "hemija"             # ime za nastavak posle limita

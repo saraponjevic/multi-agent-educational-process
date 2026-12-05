@@ -1,15 +1,23 @@
 """
-POREDJENJE DVA POKRETANJA  (npr. RUCNI i GENERISANI materijal - sugestija profesora)
+POREDJENJE POKRETANJA - uporedna tabela za 2 ili vise pokretanja (npr. tri studije slucaja).
 
-    python main.py --material manual                      -> output/run_A.json
-    python main.py --material generated                   -> output/run_B.json
-    python compare_runs.py output/run_A.json output/run_B.json
+    python compare_runs.py output/run_A.json output/run_B.json output/run_C.json
 
-Pravi output/poredjenje_<vreme>.md: tabela "A | B" za ulaz (oblast, studija slucaja, ogranicenja,
-ucenici), materijal (ishodi, lekcije, zadaci, provere kvaliteta), cas i test (proseci po nivou ucenika).
+Pravi output/poredjenje_<vreme>.md: jedna kolona po pokretanju, redovi grupisani po fazama:
+    Ulaz       - sta je zadao korisnik, a sta je predlozio sistem
+    Faza 1     - granularnost kurikuluma: kompetencije, ishodi (po Blumu), preduslovi, jedinice, teme
+    Faza 2     - granularnost materijala: lekcije (reci, delovi), zadaci (vrste, tezine), provere
+    Obuhvat    - da li se pojmovi iz "ne ulazi" ipak pojavljuju u materijalima (HEURISTIKA - proveri rucno)
+    Faza 3     - cas: koliko delova je ucenik usvojio i koliko je usvojio BEZ PREDUSLOVA
+                 (znak da model ucenika usvaja nasumicno, a ne po strukturi znanja)
+    Faza 4     - test: proseci po nivou ucenika i da li je redosled pocetnik < prosecni < napredni
+    Proces     - model, dorade, greske, pozivi modela
 Bez LLM-a - samo cita sacuvane rezultate, pa se moze pokrenuti koliko god puta.
+Ovo su BROJKE za evaluaciju; ocenu kvaliteta (tacnost, primerenost uzrastu...) daje covek.
+Pre poredjenja proveri da su pokretanja kompletna i uporediva:  python check_runs.py A.json B.json C.json
 """
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -20,59 +28,190 @@ try:
 except Exception:
     pass
 
+LEVEL_ORDER = ("beginner", "intermediate", "advanced")
+_SR = str.maketrans("čćšžđČĆŠŽĐ", "ccszdCCSZD")
+STOP = {"i", "u", "na", "za", "od", "do", "sa", "se", "je", "ili", "kao", "koji", "koja", "koje", "nije", "bez"}
+
 
 def words(text) -> int:
     return len(str(text or "").split())
 
 
+def norm(text) -> str:
+    return str(text or "").translate(_SR).lower()
+
+
+def count(items, key) -> str:
+    out = {}
+    for x in items:
+        k = (x.get(key) if isinstance(x, dict) else None) or "?"
+        out[k] = out.get(k, 0) + 1
+    return ", ".join(f"{k}: {v}" for k, v in sorted(out.items())) or "-"
+
+
+def longest_chain(outcomes: list) -> int:
+    """Najduzi lanac preduslova medju ishodima (1 = nema preduslova)."""
+    req = {o["id"]: o.get("prerequisites") or [] for o in outcomes if isinstance(o, dict) and o.get("id")}
+    memo = {}
+
+    def depth(oid, seen=()):
+        if oid in memo:
+            return memo[oid]
+        if oid in seen:
+            return 0
+        memo[oid] = 1 + max((depth(p, seen + (oid,)) for p in req.get(oid, []) if p in req), default=0)
+        return memo[oid]
+    return max((depth(o) for o in req), default=0)
+
+
+def scope_leaks(course: dict, texts: dict) -> str:
+    """
+    HEURISTIKA: za svaku stavku iz "ne ulazi" trazi njene kljucne reci (koren od 5 slova) u tekstu
+    lekcija, zadataka i testa. Pogodak ne mora biti greska (rec moze biti pomenuta u drugom smislu) -
+    zato se rezultat proverava rucno.
+    """
+    exclude = (course.get("scope") or {}).get("exclude") or []
+    if not exclude:
+        return "- (nije zadato)"
+    out = []
+    for item in exclude:
+        stems = {w[:5] for w in re.findall(r"[a-z]+", norm(item)) if len(w) >= 5 and w not in STOP}
+        hits = {name: sum(len(re.findall(r"\b" + s, norm(t))) for s in stems) for name, t in texts.items()}
+        found = ", ".join(f"{k} {v}" for k, v in hits.items() if v)
+        out.append(f"\"{item}\": {found or 'nema pogodaka'}")
+    return "; ".join(out)
+
+
+def learned_without_prereq(student: dict, outcomes: list) -> tuple[int, int]:
+    """
+    (usvojenih delova casa, od toga usvojenih BEZ PREDUSLOVA): deo casa je za ishod X, a ucenik nije
+    usvojio nijedan deo za neki preduslov ishoda X (niti ga zna od ranije).
+    """
+    req = {o["id"]: o.get("prerequisites") or [] for o in outcomes if isinstance(o, dict) and o.get("id")}
+    known = [k for k in student.get("known") or [] if isinstance(k, dict)]
+    from_class = [k for k in known if k.get("source", "cas") == "cas"]
+    covered = {o for k in known for o in k.get("outcomes") or []} | set(student.get("prior_outcomes") or [])
+    bad = sum(1 for k in from_class
+              if any(p not in covered for o in k.get("outcomes") or [] for p in req.get(o, [])))
+    return len(from_class), bad
+
+
+def learned_after_missed(student: dict, segments: list) -> int:
+    """
+    Koliko delova casa je ucenik usvojio iako je PROPUSTIO RANIJI deo za isti ishod
+    (npr. usvojio "Korak 3", a propustio "Korak 1"). Mera unutar jednog ishoda - dopuna merama po ishodima.
+    """
+    order = {s.get("id"): i for i, s in enumerate(segments) if isinstance(s, dict)}
+    missed = [m for m in student.get("missed") or [] if isinstance(m, dict) and m.get("id") in order]
+    count = 0
+    for k in student.get("known") or []:
+        if not isinstance(k, dict) or k.get("source", "cas") != "cas" or k.get("id") not in order:
+            continue
+        outs = set(k.get("outcomes") or [])
+        if any(order[m["id"]] < order[k["id"]] and outs & set(m.get("outcomes") or []) for m in missed):
+            count += 1
+    return count
+
+
 def summarize(path: Path) -> dict:
     d = json.loads(path.read_text(encoding="utf-8"))
     r, c = d.get("results", {}), d.get("course", {})
+    outcomes = (r.get("learning_outcomes") or {}).get("outcomes", [])
+    units = (r.get("curriculum_structure") or {}).get("units", [])
     lessons = (r.get("lesson_generator") or {}).get("lessons", [])
     exercises = (r.get("exercise_generator") or {}).get("exercises", [])
     questions = (r.get("test_generator") or {}).get("questions", [])
     grades = (r.get("answer_grader") or {}).get("grades", {})
     students = (r.get("student_generator") or {}).get("students", [])
-    level_of = {s["id"]: s.get("level") for s in students}
-    if not level_of:                        # starija pokretanja: fiksni ucenici student_<nivo>
-        level_of = {sid: sid.replace("student_", "") for sid in grades}
+    competencies = (r.get("competency_identification") or {}).get("competencies", [])
+    level_of = {s["id"]: s.get("level") for s in students} or {sid: sid.replace("student_", "") for sid in grades}
+    proposed = set(c.get("proposed_by_system") or [])
+    mark = lambda f: " *(predlog sistema)*" if f in proposed else ""   # noqa: E731
+
+    # --- test po nivou ucenika ---
     by_level = {}
     for sid, g in grades.items():
         by_level.setdefault(level_of.get(sid, "?"), []).append(g.get("score") or 0)
+    avg = {lv: round(sum(v) / len(v), 1) for lv, v in by_level.items()}
+    ordered = [avg[lv] for lv in LEVEL_ORDER if lv in avg]
+    order_ok = "-" if len(ordered) < 2 else ("DA" if ordered == sorted(ordered) else "NE")
 
-    def count(items, key):
-        out = {}
-        for x in items:
-            out[x.get(key) or "?"] = out.get(x.get(key) or "?", 0) + 1
-        return ", ".join(f"{k}: {v}" for k, v in sorted(out.items())) or "-"
+    # --- cas: usvojeno i usvojeno bez preduslova ---
+    segments = (r.get("teacher") or {}).get("segments", [])
+    total_segments = len(segments)
+    class_rows, bad_total, learned_total, skipped_total = [], 0, 0, 0
+    for sid, st in sorted((d.get("students") or {}).items()):
+        learned, bad = learned_without_prereq(st, outcomes)
+        learned_total, bad_total = learned_total + learned, bad_total + bad
+        skipped_total += learned_after_missed(st, segments)
+        class_rows.append(f"{sid} ({level_of.get(sid, '?')}): {learned}/{total_segments}"
+                          + (f", bez preduslova {bad}" if bad else ""))
 
+    achieved = (r.get("objective_achievement") or {}).get("achieved") or {}
+    lesson_text = " ".join(str(l.get("text", "")) for l in lessons)
+    exercise_text = " ".join(f"{e.get('text', '')} {e.get('solution', '')}" for e in exercises)
+    test_text = " ".join(f"{q.get('text', '')} {q.get('expected_answer', '')} {' '.join(q.get('options') or [])}"
+                         for q in questions)
     errors = [v for v in d.get("log", {}).values() if v.get("status") == "error"]
     qc = r.get("material_quality_check") or {}
+    llm = d.get("llm") or {}
+    scope = c.get("scope") or {}
+
     return {
-        "Fajl": path.name,
+        "# Ulaz": None,
         "Tema": c.get("topic"),
-        "Materijal": c.get("material_source", "manual (stari run)"),
-        "LLM": (r.get("lesson_generator") or {}).get("_source", "-"),
-        "Oblast": c.get("domain") or "-",
-        "Ciljna grupa": c.get("target_group") or "-",
+        "Zadao korisnik": ", ".join(c.get("user_given") or []) or "samo tema / stari zapis",
+        "Oblast": f"{c.get('domain') or '-'}{mark('domain')}",
+        "Ciljna grupa": f"{c.get('target_group') or '-'}{mark('target_group')}",
+        "Broj casova": c.get("num_units"),
+        "Obavezno ulazi": "; ".join(scope.get("include") or []) or "-",
+        "Ne ulazi": "; ".join(scope.get("exclude") or []) or "-",
         "Koristi kod": c.get("uses_code", "-"),
-        "Studija slucaja": c.get("case_study") or "-",
-        "Ogranicenja": "; ".join(c.get("constraints") or []) or "-",
-        "Ucenici": "; ".join(f"{s.get('name')} ({s.get('level')}, p={s.get('learning_probability')})"
-                             for s in students) or ", ".join(grades) or "-",
-        "Broj ishoda": len((r.get("learning_outcomes") or {}).get("outcomes", [])),
-        "Ishodi": "; ".join(o.get("text", "") for o in (r.get("learning_outcomes") or {}).get("outcomes", [])),
+        "Studija slucaja": f"{c.get('case_study') or '-'}{mark('case_study')}",
+
+        "# Faza 1 - kurikulum": None,
+        "Kompetencije (broj)": len(competencies),
+        "Kompetencije": "; ".join(f"{x.get('id')}: {x.get('text')}" if isinstance(x, dict) else str(x)
+                                  for x in competencies) or "-",
+        "Ishodi (broj)": len(outcomes),
+        "Ishodi po Blumu": count(outcomes, "level"),
+        "Veza preduslova medju ishodima": sum(len(o.get("prerequisites") or []) for o in outcomes),
+        "Najduzi lanac preduslova": longest_chain(outcomes),
+        "Nastavne jedinice / teme": f"{len(units)} / {sum(len(u.get('topics') or []) for u in units)}",
+        "Prekrsena pravila (validacija)": len((r.get("curriculum_validation") or {}).get("violations") or []),
+
+        "# Faza 2 - materijali": None,
         "Lekcije (broj / reci)": f"{len(lessons)} / {sum(words(l.get('text')) for l in lessons)}",
         "Delovi lekcija": count([s for l in lessons for s in l.get("sections", []) if isinstance(s, dict)], "type"),
+        "Zadaci (broj)": len(exercises),
         "Zadaci po vrsti": count(exercises, "type"),
         "Zadaci po tezini": count(exercises, "difficulty"),
-        "Resavac se ne slaze": len((r.get("exercise_solver") or {}).get("mismatches", [])),
-        "Primedbe provere kvaliteta": len(qc.get("issues", [])),
-        "Delova casa": len((r.get("teacher") or {}).get("segments", [])),
-        "Pitanja na testu po tipu": count(questions, "type") if questions and "type" in questions[0] else len(questions),
+        "Resavac se ne slaze sa resenjem": len((r.get("exercise_solver") or {}).get("mismatches") or []),
+        "Primedbe provere kvaliteta": len(qc.get("issues") or []),
+
+        "# Obuhvat (heuristika - proveri rucno)": None,
+        "Pojmovi iz \"ne ulazi\" u materijalima": scope_leaks(
+            c, {"lekcije": lesson_text, "zadaci": exercise_text, "test": test_text}),
+
+        "# Faza 3 - cas": None,
+        "Delova casa": total_segments,
+        "Usvojeno na casu po uceniku": "; ".join(class_rows) or "-",
+        "Usvojeno BEZ preduslova (ukupno)": f"{bad_total} od {learned_total}" if learned_total else "-",
+        "Usvojeno, a propusten RANIJI deo istog ishoda": f"{skipped_total} od {learned_total}" if learned_total else "-",
+
+        "# Faza 4 - test i evaluacija": None,
+        "Pitanja po tipu": count(questions, "type") if questions else "-",
         "Prosek na testu": (r.get("answer_grader") or {}).get("average"),
-        "Prosek po nivou": ", ".join(f"{lv}: {round(sum(v) / len(v), 1)}" for lv, v in sorted(by_level.items())) or "-",
-        "Ocena kvaliteta": (r.get("quality_evaluator") or {}).get("score"),
+        "Prosek po nivou": ", ".join(f"{lv}: {avg[lv]}" for lv in [*LEVEL_ORDER, *sorted(set(avg) - set(LEVEL_ORDER))]
+                                     if lv in avg) or "-",
+        "Redosled pocetnik < prosecni < napredni": order_ok,
+        "Ostvareni ishodi": f"{sum(1 for v in achieved.values() if v)} od {len(achieved)}" if achieved else "-",
+        "Ocena kvaliteta (evaluator)": (r.get("quality_evaluator") or {}).get("score"),
+
+        "# Proces": None,
+        "Model": llm.get("model") or (r.get("lesson_generator") or {}).get("_source", "-"),
+        "Pozivi modela (novi / iz kesa)": f"{llm.get('new_llm_calls')} / {llm.get('from_cache')}"
+                                          if llm.get("session") else "-",
         "Broj dorada": d.get("iteration"),
         "Greske agenata": len(errors),
     }
@@ -83,14 +222,24 @@ def cell(x) -> str:
 
 
 def main():
-    if len(sys.argv) != 3:
+    files = [Path(f) for f in sys.argv[1:]]
+    if len(files) < 2:
         print(__doc__)
         sys.exit(1)
-    a, b = summarize(Path(sys.argv[1])), summarize(Path(sys.argv[2]))
-    lines = ["# Poredjenje dva pokretanja", "",
-             "A i B su dva pokretanja istog sistema (npr. A = rucni materijal, B = materijal koji su napravili agenti).", "",
-             "| | A | B |", "|---|---|---|"]
-    lines += [f"| **{k}** | {cell(a[k])} | {cell(b.get(k))} |" for k in a]
+    runs = [summarize(f) for f in files]
+    names = [f"{r['Tema']} ({f.stem.removeprefix('run_')})" for r, f in zip(runs, files)]
+    lines = ["# Poredjenje pokretanja", "",
+             f"Pokretanja: {', '.join(f.name for f in files)}", "",
+             "Brojke za evaluaciju po fazama. Red \"Obuhvat\" je heuristika (trazi reci iz \"ne ulazi\") - proveri rucno.",
+             "\"Usvojeno BEZ preduslova\" = ucenik je usvojio deo casa, a nije usvojio nijedan deo za preduslov tog ishoda.",
+             "\"Propusten RANIJI deo\" = ucenik je usvojio deo casa, a propustio raniji deo za isti ishod (npr. korak 3 bez koraka 1).", "",
+             "| | " + " | ".join(cell(n) for n in names) + " |",
+             "|---|" + "---|" * len(runs)]
+    for key in runs[0]:
+        if key.startswith("# "):
+            lines.append(f"| **{key[2:].upper()}** |" + " |" * len(runs))
+        else:
+            lines.append(f"| {key} | " + " | ".join(cell(r.get(key)) for r in runs) + " |")
     out = ROOT / "output" / f"poredjenje_{datetime.now():%Y%m%d_%H%M%S}.md"
     out.parent.mkdir(exist_ok=True)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")

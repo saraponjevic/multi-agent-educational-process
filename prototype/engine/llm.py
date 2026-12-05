@@ -10,6 +10,7 @@ Radi u dva rezima (podesava se u fajlu .env):
 Agent koristi samo jednu funkciju:
     ask_json(system, user, fallback)  -> dict
 """
+import hashlib
 import json
 import random
 import os
@@ -62,6 +63,62 @@ _json_mode = {"on": os.getenv("LLM_JSON_MODE", "true").lower() == "true"}
 # Besplatni nalozi imaju ogranicenje broja zahteva u minuti,
 # pa ne saljemo previse zahteva istovremeno.
 _parallel_limit = threading.Semaphore(int(os.getenv("LLM_MAX_PARALLEL", "2")))
+
+
+# ----------------------------------------------------------------------
+#  NASTAVAK POSLE LIMITA (kes odgovora modela)
+# ----------------------------------------------------------------------
+#  Ukljucuje se IMENOM pokretanja:   python main.py --session praistorija
+#  Svaki uspesan odgovor modela se cuva u output/llm_cache/<ime>/. Kad se pokretanje pod ISTIM imenom
+#  pusti ponovo (npr. sutra, posto je juce potrosen limit), isto pitanje se ne salje modelu nego se
+#  odgovor cita sa diska - agenti koji su vec zavrsili ne trose limit i rad se nastavlja gde je stao.
+#  Kljuc = model + podesavanja + TACAN tekst pitanja: ako se promeni ulaz, prompt ili model,
+#  pitanje je drugacije i ide modelu. Bez --session kes je iskljucen (svako pokretanje je novo).
+_cache = {"dir": None, "hits": 0, "calls": 0}
+_cache_lock = threading.Lock()
+
+
+def use_cache(name: str | None) -> Path | None:
+    """Ukljucuje kes za pokretanje sa ovim imenom (None = iskljucen). Vraca folder kesa."""
+    with _cache_lock:
+        _cache.update(dir=None, hits=0, calls=0)
+        if not name or not str(name).strip():
+            return None
+        folder = ROOT / "output" / "llm_cache" / (re.sub(r"[^A-Za-z0-9_-]+", "_", str(name).strip()) or "x")
+        folder.mkdir(parents=True, exist_ok=True)
+        _cache["dir"] = folder
+        return folder
+
+
+def cache_stats() -> dict:
+    """Koliko odgovora je procitano iz kesa, a koliko je stvarno poslato modelu u ovom pokretanju."""
+    folder = _cache["dir"]
+    return {"session": folder.name if folder else None, "from_cache": _cache["hits"],
+            "new_llm_calls": _cache["calls"]}
+
+
+def _cache_file(model: str, effort: str, system: str, user: str) -> Path | None:
+    if _cache["dir"] is None:
+        return None
+    key = json.dumps([model, effort, TEMPERATURE, system, user], ensure_ascii=False)
+    return _cache["dir"] / f"{hashlib.sha256(key.encode('utf-8')).hexdigest()[:32]}.json"
+
+
+def _cache_read(path: Path | None) -> dict | None:
+    if path is None or not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None                       # ostecen fajl -> pitamo model ponovo
+
+
+def _cache_write(path: Path | None, answer: dict):
+    if path is None:
+        return
+    tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
+    tmp.write_text(json.dumps(answer, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)                 # upis "odjednom" - prekid ne ostavlja pola fajla
 
 
 def describe() -> str:
@@ -208,11 +265,22 @@ def _ask_json(system: str, user: str, model: str, effort: str) -> dict:
         {"role": "system", "content": system + "\n\nOdgovori ISKLJUCIVO validnim JSON objektom, bez dodatnog teksta."},
         {"role": "user", "content": user},
     ]
+    cache_file = _cache_file(model, effort, system, user)
+    cached = _cache_read(cache_file)
+    if cached is not None:
+        with _cache_lock:
+            _cache["hits"] += 1
+        return {**cached, "_source": f"llm:{model}"}
+
     error = None
     for _ in range(2):      # ako JSON ne valja, isto pitanje JOS JEDNOM ispocetka (ne saljemo nazad
+        with _cache_lock:
+            _cache["calls"] += 1
         text, finish = _chat(messages, json_mode=True, model=model, effort=effort)   # pokvaren odgovor -
         try:                                                                         # to bi udvostrucilo tokene)
-            return {**_extract_json(text), "_source": f"llm:{model}"}
+            answer = _extract_json(text)
+            _cache_write(cache_file, answer)
+            return {**answer, "_source": f"llm:{model}"}
         except Exception as e:
             error = e
             if finish == "length":

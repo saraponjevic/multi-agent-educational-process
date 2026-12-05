@@ -16,6 +16,7 @@ ZASTO JE BITAN (sugestija profesora - generalizacija):
 Uputstva ispod opisuju KAKAV treba da bude dobar materijal (osobine rucnog materijala),
 a ne sadrzaj za jednu oblast - tako agent pravi "slican" materijal za bilo koju temu.
 """
+from agents.common import given_note, scope_text
 from engine.llm import ask_json
 
 SYSTEM = (
@@ -44,14 +45,18 @@ CONSTRAINTS_RULES = """OGRANICENJA = 3-5 kratkih pravila koja sve lekcije i zada
 def run(data: dict) -> dict:
     course = data["course"]
     units = course.get("num_units", 2)
+    scope = scope_text(course)
     user = f"""Tema kursa: {course['topic']}
-Ciljna grupa: {course.get('target_group') or '(nije zadata - predlozi realnu publiku za ovu temu)'}
+Oblast / predmet: {(course.get('domain') or '(nije zadata - odredi je)') + given_note(course, 'domain')}
+Ciljna grupa: {(course.get('target_group') or '(nije zadata - predlozi realnu publiku za ovu temu)') + given_note(course, 'target_group')}
 Broj nastavnih jedinica (casova): {units}
 Dodatni zahtevi: {course.get('requirements') or '(nema)'}
+{scope}
 
+Polja koja je zadao korisnik su PRAVILA - prepisi ih u odgovor bez izmena, ne predlazi drugacije.
 1. Odredi OBLAST (domen) kojoj tema pripada i da li se u ovoj oblasti prirodno koristi programski kod.
-2. Navedi 3-5 obrazovnih potreba (sta publika treba da ume posle kursa).
-3. Osmisli studiju slucaja.
+2. Navedi 3-5 obrazovnih potreba (sta publika treba da ume posle kursa){' - SAMO unutar zadatog obuhvata' if scope else ''}.
+3. Osmisli studiju slucaja{' koja pokriva ono sto OBAVEZNO ulazi i ne izlazi van obuhvata' if scope else ''}.
 {CASE_STUDY_RULES}
 4. Postavi ogranicenja.
 {CONSTRAINTS_RULES}

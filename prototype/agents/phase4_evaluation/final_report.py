@@ -49,9 +49,16 @@ def report_md(data, inp, questions, grader, quality, fb, summary) -> str:
 
     # --- ulaz: oblast, materijal (rucni ili generisan) i ucenici ---
     gen = inp.get("student_generator") or {}
+    scope = course.get("scope") or {}
+    proposed = set(course.get("proposed_by_system") or [])
+    src = lambda field: " *(predlog sistema)*" if field in proposed else ""   # noqa: E731
     lines += ["## 0. Kurs i ucenici", "",
-              f"- **Oblast:** {course.get('domain') or '-'}",
-              f"- **Ciljna grupa:** {course.get('target_group') or '-'}",
+              f"- **Zadao korisnik:** {', '.join(course.get('user_given') or []) or 'samo tema'}",
+              f"- **Oblast:** {course.get('domain') or '-'}{src('domain')}",
+              f"- **Ciljna grupa:** {course.get('target_group') or '-'}{src('target_group')}",
+              f"- **Broj casova:** {course.get('num_units', '-')}",
+              f"- **Obavezno ulazi:** {_cell('; '.join(scope.get('include') or []) or '-')}",
+              f"- **Ne ulazi:** {_cell('; '.join(scope.get('exclude') or []) or '-')}",
               f"- **Materijal (studija slucaja, ogranicenja, ucenici):** "
               f"{'rucno zadat u course.yaml' if course.get('material_source') == 'manual' else 'napravili agenti Faze 1'}",
               f"- **Studija slucaja:** {_cell(course.get('case_study') or '-')}", ""]

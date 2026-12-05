@@ -10,11 +10,12 @@ async function getJson(url, options) {
 
 export const api = {
   system: () => getJson('/api/system'),
-  start: (topic) =>
+  // input = {topic, target_group, subject, num_units, include, exclude, requirements, session}
+  start: (input) =>
     getJson('/api/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic }),
+      body: JSON.stringify(input),
     }),
   events: (since) => getJson(`/api/events?since=${since}`),
   runs: () => getJson('/api/runs'),

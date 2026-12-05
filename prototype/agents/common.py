@@ -35,6 +35,27 @@ def uses_code(course: dict) -> bool:
     return course.get("uses_code", True) is not False
 
 
+def scope_text(course: dict) -> str:
+    """
+    Tekst za prompt: OBUHVAT kursa koji je zadao korisnik (polja "sta ulazi" / "sta ne ulazi").
+    Prazno ako korisnik nije zadao obuhvat. Isti tekst dobijaju svi agenti koji prave sadrzaj.
+    """
+    scope = course.get("scope") or {}
+    lines = []
+    if scope.get("include"):
+        lines.append("- OBAVEZNO obradi: " + "; ".join(scope["include"]))
+    if scope.get("exclude"):
+        lines.append("- NE obradjuj (van obuhvata, ni kao dodatak ili primer): " + "; ".join(scope["exclude"]))
+    if not lines:
+        return ""
+    return "OBUHVAT KURSA (zadao korisnik - obavezno postuj, ne siri temu van ovoga):\n" + "\n".join(lines)
+
+
+def given_note(course: dict, field: str) -> str:
+    """' (zadao korisnik - ne menjaj)' ako je korisnik sam popunio ovo polje ulaza."""
+    return " (zadao korisnik - ne menjaj)" if field in (course.get("user_given") or []) else ""
+
+
 def course_context(course: dict) -> str:
     """
     Tekst za prompt: OBLAST, STUDIJA SLUCAJA i OGRANICENJA kursa.
@@ -44,6 +65,8 @@ def course_context(course: dict) -> str:
     lines = []
     if course.get("domain"):
         lines.append(f"OBLAST: {course['domain']}")
+    if scope_text(course):
+        lines.append(scope_text(course))
     if not uses_code(course):
         lines.append("Ova oblast NE koristi programiranje - bez programskog koda u materijalima.")
     if course.get("case_study"):

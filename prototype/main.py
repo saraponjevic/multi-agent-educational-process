@@ -8,6 +8,12 @@ GLAVNI PROGRAM - pokretanje celog sistema.
     python main.py --no-kg      -> pokreni BEZ grafa znanja (kao ranije)
     python main.py --material manual     -> rucno napisan materijal iz course.yaml (za poredjenje)
     python main.py --material generated  -> materijal i ucenike prave agenti (podrazumevano)
+    python main.py --course "Praistorija" --target-group "ucenici 5. razreda" --units 1 --exclude "metalno doba"
+                                -> ULAZ SA POLJIMA (sve osim teme je opciono; zadato polje agenti ne menjaju)
+    python main.py --input config/cases/primer_praistorija.yaml   -> ista polja iz fajla
+    python main.py --course "Praistorija" --session praistorija
+                                -> ako se potrosi limit, isto ovo pokreni ponovo (npr. sutra): vec dobijeni
+                                   odgovori modela se citaju iz output/llm_cache/praistorija/, ne trose limit
     python compare_runs.py A.json B.json -> uporedi dva pokretanja (npr. rucni i generisani materijal)
 
 Vizuelna platforma (pregledac):  python app.py
@@ -15,6 +21,8 @@ Vizuelna platforma (pregledac):  python app.py
 import argparse
 import sys
 from pathlib import Path
+
+import yaml
 
 from engine import llm
 from engine.orchestrator import build_main_graph
@@ -39,6 +47,16 @@ def main():
     parser.add_argument("--no-kg", action="store_true", help="bez grafa znanja")
     parser.add_argument("--material", choices=["generated", "manual"],
                         help="ko pravi studiju slucaja, ogranicenja i ucenike (inace material_source iz course.yaml)")
+    parser.add_argument("--session", help="ime pokretanja; ponovno pokretanje sa istim imenom NASTAVLJA "
+                                          "(vec dobijeni odgovori modela se citaju sa diska, ne trose limit)")
+    # ULAZ SA POLJIMA (sve opciono; prazno polje popunjava agent za analizu potreba)
+    parser.add_argument("--input", help="YAML fajl sa poljima ulaza (npr. config/cases/primer_praistorija.yaml)")
+    parser.add_argument("--target-group", help="kome je kurs namenjen")
+    parser.add_argument("--subject", help="predmet / oblast")
+    parser.add_argument("--units", type=int, help="broj nastavnih casova")
+    parser.add_argument("--include", help="sta OBAVEZNO ulazi (odvojeno zarezom)")
+    parser.add_argument("--exclude", help="sta NE ulazi (odvojeno zarezom)")
+    parser.add_argument("--requirements", help="dodatni zahtevi")
     args = parser.parse_args()
 
     if args.test_llm:
@@ -63,7 +81,14 @@ def main():
         return
 
     # 3) POKRENI ceo nastavni proces (engine/simulation.py)
-    run_simulation(topic=args.course, use_kg=not args.no_kg, verbose=False, material=args.material)
+    user_input = (yaml.safe_load(Path(args.input).read_text(encoding="utf-8")) or {}) if args.input else {}
+    flags = {"topic": args.course, "target_group": args.target_group, "subject": args.subject,
+             "num_units": args.units, "include": args.include, "exclude": args.exclude,
+             "requirements": args.requirements}
+    user_input.update({k: v for k, v in flags.items() if v is not None})      # zastavice imaju prednost
+    session = args.session or user_input.pop("session", None)
+    run_simulation(use_kg=not args.no_kg, verbose=False, material=args.material,
+                   session=session, user_input=user_input)
 
 
 if __name__ == "__main__":

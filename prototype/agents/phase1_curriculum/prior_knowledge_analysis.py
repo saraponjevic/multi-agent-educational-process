@@ -8,6 +8,7 @@ Izlaz: {"prerequisites": ["..."],                 - sta kurs pretpostavlja da pu
                                                     ucenika IZ OVE OBLASTI (koristi generator ucenika)
 Ranije je predznanje bilo zakucano (Python, scikit-learn...) - sada zavisi od oblasti.
 """
+from agents.common import scope_text
 from engine.llm import ask_json
 
 SYSTEM = (
@@ -23,6 +24,7 @@ def run(data: dict) -> dict:
     user = f"""Kurs: {course['topic']}
 Oblast: {course.get('domain') or '(odredi sam)'}
 Ciljna grupa: {course.get('target_group', '')}
+{scope_text(course)}
 
 1. "prerequisites": 3-5 stvari koje kurs PRETPOSTAVLJA da publika vec zna (preduslovi iz ranijeg skolovanja).
 2. "levels": tipicno predznanje IZ OVE OBLASTI za tri nivoa ucenika iz ove publike, po 2-4 kratke stavke:

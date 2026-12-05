@@ -1,0 +1,18 @@
+# STUDIJA SLUCAJA 1 - ISTORIJA (cinjenice, hronologija, izvori; bez racuna i koda)
+#   python main.py --input config/cases/istorija.yaml
+# Sva tri slucaja (istorija, biologija, hemija) imaju popunjena ISTA polja - zbog fer poredjenja.
+
+topic: "Praistorija - kameno doba"
+target_group: "ucenici 5. razreda osnovne skole"
+subject: "Istorija"
+num_units: 1
+include:                      # sta OBAVEZNO ulazi
+  - "podela kamenog doba na starije (paleolit) i mladje (neolit)"
+  - "nacin zivota ljudi: lov, sakupljanje plodova, orudje, upotreba vatre"
+  - "promene u neolitu: zemljoradnja, stocarstvo, stalna naselja"
+  - "arheoloski nalazi kao izvor znanja o praistoriji (npr. Lepenski Vir)"
+exclude:                      # sta NE ulazi (granica obuhvata)
+  - "metalno doba (bakarno, bronzano, gvozdeno)"
+  - "prve civilizacije i pronalazak pisma"
+requirements: ""
+session: "istorija"           # ime za nastavak posle limita
