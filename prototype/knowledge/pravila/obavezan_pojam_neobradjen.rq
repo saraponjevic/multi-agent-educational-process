@@ -1,0 +1,17 @@
+# opis: Svaki pojam koji OBAVEZNO ulazi u kurs ("sta ulazi") mora biti obradjen u bar jednoj lekciji.
+# odgovoran: lesson_generator
+# vrsta: informativno
+#
+# Proverava se samo ako je agent za proveru obuhvata upisao bar jednu vezu :pokrivaPojam
+# (inace - npr. u mock rezimu - svaki pojam bi lazno izgledao neobradjen).
+PREFIX :     <http://example.org/kurikulum#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?cvor ?poruka WHERE {
+  ?kurs :obuhvataPojam ?cvor .
+  FILTER EXISTS { ?x :pokrivaPojam ?y }
+  FILTER NOT EXISTS { ?lekcija a :Lekcija ; :pokrivaPojam ?cvor }
+  OPTIONAL { ?cvor rdfs:label ?naziv }
+  BIND(CONCAT("Pojam koji obavezno ulazi u kurs nije obradjen ni u jednoj lekciji: '",
+              COALESCE(?naziv, STR(?cvor)), "'") AS ?poruka)
+}

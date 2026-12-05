@@ -89,3 +89,20 @@
 
 #### Prikaz
 - Stanje znanja je prikazano u aplikaciji (graf preduslova obojen po učeniku: predznanje / posle časa / posle testa) i u završnom izveštaju.
+
+
+---
+
+## Nedelja 5
+
+**Period:** 30.11.2026 – 06.12.2026.
+
+### Realizovane aktivnosti
+
+- Pokrenute su tri studije slučaja za 5. razred (istorija, biologija, hemija). Sva tri pokretanja su
+  kompletna i uporediva i čine osnovnu liniju za evaluaciju.
+- U graf su dodati delovi časa i šta je koji učenik usvojio. Pravilo `usvojeno_bez_prethodnog_dela`
+  pokazuje da model učenika usvaja nasumično (kasniji deo bez ranijeg).
+- U graf je dodat obuhvat kursa (pojmovi koji ulaze i ne ulaze). Novi agent za proveru obuhvata utvrđuje
+  koje pojmove obrađuju lekcije, zadaci i pitanja, a pravila proveravaju izlazak van obuhvata.
+- Ponovno pokretanje sa dopunjenim grafom daje iste materijale (keš), pa je poređenje „pre i posle“ fer.

@@ -294,6 +294,14 @@ agents:
 
   # EKSTERNI AGENT: da bi ovaj agent radio preko HTTP API-ja,
   # pokreni  python external_agent/server.py  i promeni  type: local  ->  type: remote_http
+  - id: scope_check   # LLM - SAMO MERI: koje pojmove iz obuhvata obradjuju lekcije, zadaci i pitanja (-> graf)
+    name: "Agent za proveru obuhvata"
+    phase: evaluation
+    step: 2                     # paralelno sa polaganjem testa; pre evaluacije kurikuluma (korak 5)
+    type: local
+    function: "agents.phase4_evaluation.scope_check"
+    requires: [lesson_generator, exercise_generator, test_generator]
+
   - id: answer_grader   # KLJUCNI (LLM)
     name: "Agent za ocenjivanje odgovora"
     phase: evaluation
@@ -336,6 +344,7 @@ agents:
     type: local
     function: "agents.phase4_evaluation.curriculum_evaluation"
     requires: [curriculum_documentation, material_organization, test_generator]
+    optional: [scope_check]     # veze :pokrivaPojam u grafu -> pravila o obuhvatu
 
   - id: quality_evaluator
     name: "Agent za evaluaciju kvaliteta (Evaluator Agent)"

@@ -182,7 +182,8 @@ def run_simulation(topic: str | None = None, use_kg: bool = True, verbose: bool 
         violations = kg.check()
         print(f"Prekrsena pravila na kraju:        {len(violations)}")
         for v in violations:
-            print(f"   - [{v['pravilo']}] {v['poruka']}  (odgovoran: {v['odgovoran']})")
+            kind = " [informativno]" if v.get("vrsta") == "informativno" else ""
+            print(f"   - [{v['pravilo']}]{kind} {v['poruka']}  (odgovoran: {v['odgovoran']})")
         print(f"Graf sacuvan u:                    {', '.join(str(f.relative_to(ROOT)) for f in files)}")
         print("   (.ttl fajl moze da se otvori u Protege-u; upiti: python kg_query.py)")
 

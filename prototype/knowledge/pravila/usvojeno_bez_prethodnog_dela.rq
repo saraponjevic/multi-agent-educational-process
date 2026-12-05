@@ -1,0 +1,24 @@
+# opis: Ucenik ne bi trebalo da usvoji deo casa, a da nije usvojio raniji deo za isti ishod na koji se on nadovezuje (npr. korak 3 bez koraka 2).
+# odgovoran: learning
+# vrsta: informativno
+#
+# Meri MODEL UCENIKA: ako usvaja nasumicno (bez obzira na redosled znanja), ovo pravilo ima mnogo prekrsaja.
+# Ne racuna se ako ucenik ishod tog ranijeg dela zna iz predznanja.
+PREFIX :     <http://example.org/kurikulum#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?cvor ?poruka WHERE {
+  ?u a :Ucenik ; :usvojioDeo ?cvor .
+  ?cvor :zahtevaDeo ?raniji .
+  FILTER NOT EXISTS { ?u :usvojioDeo ?raniji }
+  FILTER NOT EXISTS {
+    ?raniji :podrzavaIshod ?ishod .
+    ?procena :zaUcenika ?u ; :zaIshod ?ishod ; :izvor "predznanje" ; :vrednost ?v .
+    FILTER(?v >= 1)
+  }
+  OPTIONAL { ?u rdfs:label ?ime }
+  OPTIONAL { ?cvor rdfs:label ?deo }
+  OPTIONAL { ?raniji rdfs:label ?rdeo }
+  BIND(CONCAT("Ucenik '", COALESCE(?ime, STR(?u)), "' je usvojio deo '", COALESCE(?deo, STR(?cvor)),
+              "', a nije usvojio raniji deo '", COALESCE(?rdeo, STR(?raniji)), "' na koji se on nadovezuje") AS ?poruka)
+}

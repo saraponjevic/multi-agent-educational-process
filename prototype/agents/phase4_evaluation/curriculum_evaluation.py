@@ -14,7 +14,8 @@ def run(data: dict) -> dict:
         return hello(data, "agent za evaluaciju celokupnog kurikuluma", aligned=True, violations=[])
     violations = kg.check()                          # sva pravila
     for v in violations:
-        v["faza"] = kg.phase_of(v["odgovoran"])
-        print(f"      [evaluacija] {v['poruka']}  -> {v['odgovoran']} ({v['faza']})")
+        # informativna pravila (npr. redosled usvajanja, obuhvat) se samo beleze - bez faze nema dorade
+        v["faza"] = None if v.get("vrsta") == "informativno" else kg.phase_of(v["odgovoran"])
+        print(f"      [evaluacija] {v['poruka']}  -> {v['odgovoran']} ({v['faza'] or 'informativno'})")
     return hello(data, "agent za evaluaciju celokupnog kurikuluma",
                  aligned=not violations, violations=violations)

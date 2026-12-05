@@ -59,7 +59,8 @@ def run(data: dict) -> dict:
             f"Doradi lekciju i zadatke za OVAJ ishod: jednostavnije objasnjenje, jos jedan reseni primer "
             f"korak po korak i proveri da su preduslovi objasnjeni. Ostale ishode ne menjaj bez potrebe.")
     # ostala prekrsena pravila grafa (npr. ishod bez pitanja) - njihova poruka je vec konkretna
-    corrections += [v["poruka"] for v in violations if v.get("pravilo") != WEAK_RULE and v.get("poruka")]
+    corrections += [v["poruka"] for v in violations
+                    if v.get("pravilo") != WEAK_RULE and v.get("poruka") and v.get("vrsta") != "informativno"]
 
     # --- kao ranije ---
     if score < threshold:

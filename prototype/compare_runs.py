@@ -123,6 +123,48 @@ def learned_after_missed(student: dict, segments: list) -> int:
     return count
 
 
+GRAPH_CLASSES = ("Kompetencija", "NastavniIshod", "NastavnaJedinica", "Tema", "Lekcija", "Zadatak", "DeoCasa",
+                 "Pitanje", "Ucenik", "Odgovor", "ProcenaZnanja", "Pojam")
+
+
+def graph_summary(path: Path, log: dict) -> dict:
+    """
+    GRAF ZNANJA pokretanja: cita output/graf_<vreme>.ttl (sacuvan uz run_<vreme>.json) i nad njim pokrece
+    TRENUTNA pravila iz knowledge/pravila - pa se i stara pokretanja proveravaju novim pravilima.
+    Odbijeni upisi (agent je prekrsio ontologiju) citaju se iz loga pokretanja.
+    """
+    ttl = path.parent / f"graf_{path.stem.removeprefix('run_')}.ttl"
+    rejected = {}
+    for entry in log.values():
+        report = entry.get("graph") or {}
+        if report.get("odbijeno"):
+            rejected[entry.get("agent")] = rejected.get(entry.get("agent"), 0) + len(report["odbijeno"])
+    out = {"Odbijeni upisi u graf (po agentu)": ", ".join(f"{a}: {n}" for a, n in sorted(rejected.items())) or "0"}
+    if not ttl.exists():                 # isti redovi kao inace, da tabela ostane poravnata
+        return {**out, **{k: f"- (nema {ttl.name})" for k in (
+            "Cvorovi po klasi", "Trojki ukupno (sa ontologijom)",
+            "Prekrsena pravila (dorada)", "Prekrsena pravila (informativna)")}}
+    from rdflib import Graph
+    from engine.knowledge_graph import KnowledgeGraph, PREFIXES
+    g = Graph()
+    g.parse(ttl, format="turtle")
+    counts = {r[0].split("#")[-1]: int(r[1]) for r in g.query(PREFIXES + """
+        SELECT ?c (COUNT(DISTINCT ?x) AS ?n) WHERE { ?x a ?c . FILTER(STRSTARTS(STR(?c), STR(:))) } GROUP BY ?c""")}
+    out["Cvorovi po klasi"] = ", ".join(f"{c}: {counts[c]}" for c in GRAPH_CLASSES if counts.get(c)) or "-"
+    out["Trojki ukupno (sa ontologijom)"] = len(g)
+    rules = KnowledgeGraph._load_rules(ROOT / "knowledge" / "pravila")
+    broken = {}
+    for name, rule in rules.items():
+        n = len(list(g.query(rule["query"])))
+        if n:
+            broken[name] = (n, rule["vrsta"])
+    out["Prekrsena pravila (dorada)"] = ", ".join(f"{k}: {n}" for k, (n, v) in sorted(broken.items())
+                                                  if v != "informativno") or "0"
+    out["Prekrsena pravila (informativna)"] = ", ".join(f"{k}: {n}" for k, (n, v) in sorted(broken.items())
+                                                       if v == "informativno") or "0"
+    return out
+
+
 def summarize(path: Path) -> dict:
     d = json.loads(path.read_text(encoding="utf-8"))
     r, c = d.get("results", {}), d.get("course", {})
@@ -217,6 +259,13 @@ def summarize(path: Path) -> dict:
         "Redosled pocetnik < prosecni < napredni": order_ok,
         "Ostvareni ishodi": f"{sum(1 for v in achieved.values() if v)} od {len(achieved)}" if achieved else "-",
         "Ocena kvaliteta (evaluator)": (r.get("quality_evaluator") or {}).get("score"),
+
+        "# Graf znanja (pravila iz knowledge/pravila, i za stara pokretanja)": None,
+        **graph_summary(path, d.get("log") or {}),
+        "Obuhvat - agent za proveru (van obuhvata / neobradjeni obavezni)":
+            f"{(r.get('scope_check') or {}).get('outside_total')} / "
+            f"{len((r.get('scope_check') or {}).get('uncovered_include') or [])}"
+            if (r.get("scope_check") or {}).get("items") else "- (agent nije radio u ovom pokretanju)",
 
         "# Proces": None,
         "Model": llm.get("model") or (r.get("lesson_generator") or {}).get("_source", "-"),

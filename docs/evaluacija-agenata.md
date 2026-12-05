@@ -116,6 +116,7 @@ Gde gledam: test.md, izvestaj.md
 | Agent | Tip | Istorija | Biologija | Hemija | Domenska zavisnost | Problem / šta mu treba |
 |---|---|---|---|---|---|---|
 | Agent za generisanje testova | LLM | | | | | |
+| Agent za proveru obuhvata | LLM | | | | | |
 | Agent za ocenjivanje odgovora | LLM | | | | | |
 | Agent za analizu gresaka ucenika | hello world | – | – | – | – | nije implementiran |
 | Agent za analizu ostvarenosti nastavnih ciljeva | kod | | | | | |
@@ -130,6 +131,7 @@ Gde gledam: test.md, izvestaj.md
 <details><summary>Kontrolna pitanja</summary>
 
 - **Agent za generisanje testova**: Svako pitanje proverava neki ishod? · Tačan odgovor je zaista tačan? · Pitanja su primerena uzrastu i unutar obuhvata?
+- **Agent za proveru obuhvata**: Pogoci "van obuhvata" su stvarni (proveri citate)? · Nije prijavio pogrešne ponuđene odgovore i usputna pominjanja kao izlazak van obuhvata? · Nije propustio očigledan izlazak van obuhvata (uporedi sa svojim čitanjem materijala)?
 - **Agent za ocenjivanje odgovora**: Da li bih ja dala iste poene? · Komentari su opravdani?
 - **Agent za analizu ostvarenosti nastavnih ciljeva**: Ostvarenost ishoda odgovara rezultatima testa?
 - **Agent za adaptivno prilagodjavanje nastave**: Predlozi prilagođavanja imaju smisla?

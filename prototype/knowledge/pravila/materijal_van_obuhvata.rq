@@ -1,0 +1,20 @@
+# opis: Lekcija, zadatak ili pitanje na testu ne sme da obradjuje pojam koji je korisnik iskljucio iz kursa ("sta ne ulazi").
+# odgovoran: lesson_generator
+# vrsta: informativno
+#
+# Odgovoran je agent koji je napravio cvor (kolona ?odgovoran): lekcija / zadatak / pitanje.
+# Vezu :pokrivaPojam upisuje agent za proveru obuhvata (scope_check).
+PREFIX :     <http://example.org/kurikulum#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?cvor ?poruka ?odgovoran WHERE {
+  ?kurs :iskljucujePojam ?pojam .
+  ?cvor :pokrivaPojam ?pojam .
+  BIND(IF(EXISTS { ?cvor a :Lekcija }, "lesson_generator",
+          IF(EXISTS { ?cvor a :Zadatak }, "exercise_generator", "test_generator")) AS ?odgovoran)
+  BIND(IF(EXISTS { ?cvor a :Lekcija }, "Lekcija",
+          IF(EXISTS { ?cvor a :Zadatak }, "Zadatak", "Pitanje")) AS ?vrsta)
+  OPTIONAL { ?pojam rdfs:label ?naziv }
+  BIND(CONCAT(?vrsta, " ", STRAFTER(STR(?cvor), "#"), " obradjuje pojam van obuhvata: '",
+              COALESCE(?naziv, STR(?pojam)), "'") AS ?poruka)
+}

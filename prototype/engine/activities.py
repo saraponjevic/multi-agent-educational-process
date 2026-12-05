@@ -47,8 +47,12 @@ def act_learn(student, resource: dict, ctx: dict) -> dict | None:
     emit("student_learned", student=student.id, piece=piece.get("id"), concept=piece.get("concept"),
          absorbed=res["absorbed"], reason=res.get("reason"), learned=summary["learned"],
          heard=summary["heard"], phase=ctx["phase"], round=ctx["round"])
+    # delovi casa koje je ucenik do sada usvojio (za graf: :usvojioDeo) - iz memorije, bez predznanja
+    known = (getattr(student, "memory", None) or {}).get("known") or []
+    learned_segments = [k["id"] for k in known
+                        if isinstance(k, dict) and k.get("id") and k.get("source", "cas") == "cas"]
     return {"piece": piece.get("id"), "concept": piece.get("concept"), **res, **summary,
-            "outcome_order": ctx.get("outcome_order") or []}
+            "outcome_order": ctx.get("outcome_order") or [], "learned_segments": learned_segments}
 
 
 def act_take_test(student, resource: dict, ctx: dict) -> dict:
@@ -92,6 +96,10 @@ def graph_learn(result: dict, g, profiles: dict):
             prior = set(out.get("prior_outcomes", []))
             write_estimates(g, sid, {o: 1.0 if o in prior else 0.0 for o in out.get("outcome_order", [])},
                             "predznanje")
+            # :Ucenik_x :usvojioDeo :Deo_S3 - SVI do sada usvojeni delovi casa (ceo dosadasnji cas,
+            # jer svaki krug petlje zamenjuje prethodni upis ove aktivnosti)
+            for seg_id in out.get("learned_segments", []):
+                g.link(u, "usvojioDeo", g.ref(f"Deo_{seg_id}"))
 
 
 def graph_take_test(result: dict, g, profiles: dict):

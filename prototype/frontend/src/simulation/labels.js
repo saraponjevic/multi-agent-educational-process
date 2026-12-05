@@ -20,6 +20,7 @@ export const ARTIFACT_TITLES = {
   teacher: 'Delovi lekcije (čas)',
   knowledge_state: 'Stanje znanja učenika',
   test_generator: 'Test',
+  scope_check: 'Obuhvat',
   test_taking: 'Odgovori učenika na testu',
   answer_grader: 'Ocene',
   objective_achievement: 'Ostvarenost ishoda i stanje znanja',

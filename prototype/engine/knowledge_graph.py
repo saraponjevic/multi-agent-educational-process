@@ -112,13 +112,20 @@ class KnowledgeGraph:
     # ------------------------------------------------------------------
     @staticmethod
     def _load_rules(folder: Path) -> dict:
-        """Ucitava knowledge/pravila/*.rq. Iz komentara cita '# opis:' i '# odgovoran:'."""
+        """
+        Ucitava knowledge/pravila/*.rq. Iz komentara cita '# opis:', '# odgovoran:' i '# vrsta:'.
+          vrsta: dorada (podrazumevano) - prekrsaj moze da vrati tok na fazu odgovornog agenta
+                 informativno           - prekrsaj se samo BELEZI (meri se u evaluaciji), ne pokrece doradu
+        Upit moze da vrati i kolonu ?odgovoran (id agenta) - tada ona vazi umesto '# odgovoran:'
+        (npr. kad je odgovoran onaj agent koji je napravio cvor: lekcija / zadatak / pitanje).
+        """
         rules = {}
         for f in sorted(folder.glob("*.rq")):
             text = f.read_text(encoding="utf-8")
-            meta = dict(re.findall(r"^#\s*(opis|odgovoran):\s*(.+)$", text, flags=re.MULTILINE))
+            meta = dict(re.findall(r"^#\s*(opis|odgovoran|vrsta):\s*(.+)$", text, flags=re.MULTILINE))
             rules[f.stem] = {"query": text, "opis": meta.get("opis", "").strip(),
-                             "odgovoran": meta.get("odgovoran", "").strip()}
+                             "odgovoran": meta.get("odgovoran", "").strip(),
+                             "vrsta": meta.get("vrsta", "dorada").strip()}
         return rules
 
     def register_system(self, registry, course: dict):
@@ -137,6 +144,14 @@ class KnowledgeGraph:
             u.add((self.course, RDF.type, K.Kurs))
             u.add((self.course, RDFS.label, Literal(course["topic"])))
             u.add((self.course, K.ciljnaGrupa, Literal(course.get("target_group", ""))))
+            # OBUHVAT (polja ulaza "sta ulazi" / "sta ne ulazi"): pojmovi kursa
+            scope = course.get("scope") or {}
+            for prop, items in ((K.obuhvataPojam, scope.get("include")), (K.iskljucujePojam, scope.get("exclude"))):
+                for item in items or []:
+                    p = K[slug("Pojam_" + str(item))]
+                    u.add((p, RDF.type, K.Pojam))
+                    u.add((p, RDFS.label, Literal(str(item))))
+                    u.add((self.course, prop, p))
 
     def writer(self, agent_id: str, iteration: int) -> AgentWriter:
         return AgentWriter(agent_id, self.course, iteration)
@@ -239,7 +254,9 @@ class KnowledgeGraph:
             rule = self.rules[name]
             for row in self.query(rule["query"]):
                 violations.append({"pravilo": name, "cvor": row.get("cvor"),
-                                   "poruka": row.get("poruka"), "odgovoran": rule["odgovoran"]})
+                                   "poruka": row.get("poruka"),
+                                   "odgovoran": row.get("odgovoran") or rule["odgovoran"],
+                                   "vrsta": rule["vrsta"]})
         return violations
 
     def phase_of(self, agent_id: str) -> str | None:

@@ -30,6 +30,11 @@
 :Materijal         a owl:Class ; rdfs:label "Nastavni materijal" .
 :Lekcija           a owl:Class ; rdfs:subClassOf :Materijal ; rdfs:label "Lekcija" .
 :Zadatak           a owl:Class ; rdfs:subClassOf :Materijal ; rdfs:label "Zadatak" .
+:DeoCasa           a owl:Class ; rdfs:subClassOf :Materijal ; rdfs:label "Deo casa" ;
+                   rdfs:comment "Jedan deo lekcije koji nastavnik preda na casu (jedan krug petlje u Fazi 3). Kao Materijal ima :zaJedinicu i :podrzavaIshod." .
+
+# OBUHVAT KURSA: pojmovi iz polja ulaza "sta ulazi" / "sta ne ulazi" (zadao korisnik)
+:Pojam             a owl:Class ; rdfs:label "Pojam (sadrzaj iz obuhvata kursa)" .
 
 :Test              a owl:Class ; rdfs:label "Test" .
 :Pitanje           a owl:Class ; rdfs:label "Pitanje na testu" .
@@ -46,7 +51,7 @@
 
 # Klase su medjusobno disjunktne (ishod ne moze istovremeno biti tema)
 [] a owl:AllDisjointClasses ;
-   owl:members ( :Kurs :Kompetencija :NastavniIshod :NastavnaJedinica :Tema :Materijal :Test :Pitanje :Ucenik :Odgovor :ProcenaZnanja :Agent :Aktivnost ) .
+   owl:members ( :Kurs :Kompetencija :NastavniIshod :NastavnaJedinica :Tema :Materijal :Test :Pitanje :Ucenik :Odgovor :ProcenaZnanja :Agent :Aktivnost :Pojam ) .
 
 # ---------------------------------------------------------------------
 #  OBJEKTNA SVOJSTVA (veze izmedju cvorova)
@@ -105,6 +110,28 @@
 
 :zaIshod a owl:ObjectProperty ;
     rdfs:domain :ProcenaZnanja ; rdfs:range :NastavniIshod .
+
+# --- delovi casa i redosled usvajanja (STRUKTURA ZNANJA UNUTAR ISHODA) ---
+:zahtevaDeo a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:domain :DeoCasa ; rdfs:range :DeoCasa ;
+    rdfs:comment "Deo casa se nadovezuje na RANIJI deo za isti ishod (npr. korak 3 zahteva korak 2). Upisuje nastavnik iz redosleda delova; tranzitivno (upit: :zahtevaDeo+)." .
+
+:usvojioDeo a owl:ObjectProperty ;
+    rdfs:domain :Ucenik ; rdfs:range :DeoCasa ;
+    rdfs:comment "Ucenik je na casu usvojio ovaj deo (aktivnost 'learning')." .
+
+# --- obuhvat kursa ---
+:obuhvataPojam a owl:ObjectProperty ;
+    rdfs:domain :Kurs ; rdfs:range :Pojam ;
+    rdfs:comment "Pojam koji OBAVEZNO ulazi u kurs (zadao korisnik)." .
+
+:iskljucujePojam a owl:ObjectProperty ;
+    rdfs:domain :Kurs ; rdfs:range :Pojam ;
+    rdfs:comment "Pojam koji NE ulazi u kurs - granica obuhvata (zadao korisnik)." .
+
+:pokrivaPojam a owl:ObjectProperty ;
+    rdfs:range :Pojam ;
+    rdfs:comment "Materijal (lekcija, zadatak) ili pitanje na testu obradjuje ovaj pojam - uci ga ili trazi njegovo znanje. Upisuje agent za proveru obuhvata. (Bez rdfs:domain jer vazi i za Pitanje, koje nije Materijal.)" .
 
 :odUcenika a owl:ObjectProperty ;
     rdfs:domain :Odgovor ; rdfs:range :Ucenik .

@@ -38,7 +38,10 @@
 #  (aktivnosti imaju ista pravila upisa kao agenti; ime je  :agent_<id aktivnosti>)
 :agent_learning                    :kreira :Ucenik , :ProcenaZnanja .   # ucenici + njihovo PREDZNANJE (izvor "predznanje")
 
-:agent_knowledge_state             :kreira :ProcenaZnanja ;           # procene sa casa (izvor "cas")
+:agent_teacher                     :kreira :DeoCasa .                  # delovi casa + redosled (:zahtevaDeo)
+# 'learning' upisuje i :usvojioDeo na svoje cvorove :Ucenik (svoj cvor - ne treba :dopunjuje)
+
+:agent_knowledge_state            :kreira :ProcenaZnanja ;           # procene sa casa (izvor "cas")
                                    :dopunjuje :nivoZnanja , :usvojioTemu ,
                                               :ishodImaPreduslov .   # struktura znanja (Ishod -> Ishod)
 
@@ -48,7 +51,9 @@
 # AKTIVNOST 'test_taking': odgovori ucenika na testu
 :agent_test_taking                 :kreira :Odgovor .
 
-:agent_answer_grader               :dopunjuje :poeni , :obrazlozenje .
+:agent_scope_check                 :dopunjuje :pokrivaPojam .          # Lekcija/Zadatak/Pitanje -> Pojam
+
+:agent_answer_grader              :dopunjuje :poeni , :obrazlozenje .
 
 :agent_objective_achievement       :kreira :ProcenaZnanja ;           # procene sa testa (izvor "test")
                                    :dopunjuje :savladaoIshod .        # konacno stanje znanja

@@ -116,3 +116,31 @@ Vrati JSON:
                          "content": s.get("content", ""),
                          "outcomes": s.get("outcomes") or lesson.get("outcomes") or []})
     return segments, result.get("_source")
+
+
+def write_graph(result: dict, g):
+    """
+    GRAF - DELOVI CASA i njihov redosled (struktura znanja UNUTAR ishoda):
+        :Deo_S3 a :DeoCasa ; rdfs:label "Korak 3 ..." ; :redniBroj 3 ;
+                :zaJedinicu :Jedinica_1 ; :podrzavaIshod :Ishod_O1 ;
+                :zahtevaDeo :Deo_S1 .          # poslednji RANIJI deo za isti ishod (O1)
+    Na ovo se oslanja pravilo usvojeno_bez_prethodnog_dela (ucenik usvojio deo, a ne i onaj na koji se nadovezuje)
+    i moze ga koristiti model ucenika svestan strukture znanja.
+    U svakom krugu petlje upisuje SVE delove (stari upis nastavnika se zamenjuje) - rezultat je isti.
+    """
+    last_for_outcome = {}
+    for i, seg in enumerate(result.get("segments") or [], 1):
+        if not isinstance(seg, dict) or not seg.get("id"):
+            continue
+        d = g.node("DeoCasa", f"Deo_{seg['id']}", label=seg.get("concept"))
+        g.value(d, "redniBroj", i)
+        if seg.get("unit") is not None:
+            g.link(d, "zaJedinicu", g.ref(f"Jedinica_{seg['unit']}"))
+        required = set()
+        for oid in seg.get("outcomes") or []:
+            g.link(d, "podrzavaIshod", g.ref(f"Ishod_{oid}"))
+            if oid in last_for_outcome:
+                required.add(last_for_outcome[oid])
+            last_for_outcome[oid] = seg["id"]
+        for prev in sorted(required):
+            g.link(d, "zahtevaDeo", g.ref(f"Deo_{prev}"))
