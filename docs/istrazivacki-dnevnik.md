@@ -130,3 +130,13 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
 - Proba na hemijskim reakcijama i praistoriji pokazala je da kompetencije zavise od domena.
 - Zapažanje: kvalitet kompetencija zavisi od analize potreba. Kod hemije je studija slučaja suzila
   ceo kurs, pa obuhvat treba preciznije zadati već na ulazu.
+
+**05.12.2026. – Ulaz sa poljima, nastavak posle limita i provera pokretanja**
+- Ulaz u sistem više nije samo tema. Korisnik može da zada ciljnu grupu, predmet, broj časova,
+  šta obavezno ulazi, šta ne ulazi i dodatne zahteve
+  Zadato polje je pravilo koje agenti ne menjaju, a prazno polje predlaže sistem i označava ga kao predlog.
+  Granice obuhvata dobijaju svi agenti koji prave kurikulum i sadržaj.
+- Nastavak posle limita: odgovori modela se pamte pod imenom pokretanja, pa ponovno pokretanje
+  nastavlja od mesta gde je stalo i ne troši limit za već urađene korake.
+- Skripta za proveru pokretanja: pokazuje da li je pokretanje kompletno (bez grešaka i preskočenih
+  agenata) i da li su izabrana pokretanja uporediva (isti model, seed i sastav učenika).
