@@ -106,3 +106,15 @@
 - U graf je dodat obuhvat kursa (pojmovi koji ulaze i ne ulaze). Novi agent za proveru obuhvata utvrđuje
   koje pojmove obrađuju lekcije, zadaci i pitanja, a pravila proveravaju izlazak van obuhvata.
 - Ponovno pokretanje sa dopunjenim grafom daje iste materijale (keš), pa je poređenje „pre i posle“ fer.
+
+
+### Sledeći koraci
+- Model učenika svestan strukture znanja: učenik pre usvajanja dela proverava u grafu (`zahtevaDeo`)
+  da li zna raniji deo. Uporediti pravilo `usvojeno_bez_prethodnog_dela` pre i posle.
+- Pravi preduslovi među temama: sada je preduslov teme samo prethodna tema u planu.
+- Potrebe u grafu: `ObrazovnaPotreba` i veza kompetencija → potreba, sa pravilima `potreba_bez_kompetencije`
+  i `kompetencija_bez_ishoda`, da bi ceo lanac potreba → kompetencija → ishod bio proverljiv.
+- Poreklo podataka (PROV-O): šta je zadao korisnik, šta je predložio sistem, da li je ishod iz programa ili iz znanja modela.
+- SHACL umesto dela ručnih SPARQL pravila za ograničenja oblika ("ishod mora imati pitanje/zadatak..."),
+  a SPARQL ostaje za složena pravila.
+- Kasnije: poređenje GraphRAG-a i običnog RAG-a (cilj iz README-a).

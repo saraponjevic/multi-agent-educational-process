@@ -124,6 +124,17 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
 
 **Period:** 02.12.2026 – 08.12.2026.
 
+### Sugestije profesora
+- Ulaz u sistem treba da bude precizniji: ciljna grupa i obuhvat ("dokle se ide") zadaju se na početku.
+- Definisati precizan ulaz za uvodne agente (ishodi, plan): ako nije zadat, agent ga sam smišlja,
+  a ako želimo da ga ograničimo, to treba eksplicitno zadati.
+- Za 3 studije slučaja proizvesti materijal i simulaciju, pa analizirati rezultate: granularnost materijala
+  i koliko varira po oblastima.
+- Ručno oceniti kvalitet svake faze, aktivnosti i agenta: koliko je koji agent domenski zavisan i šta mu treba.
+  Na primer, da li je model učenika previše primitivan (nasumično usvaja, bez logike i preduslova),
+  pa ga treba zameniti modelom svesnim strukture znanja.
+- Ako je moguća automatska evaluacija, napraviti više studija slučaja. Ručno nije realno više od 3.
+
 **04.12.2026. – Agent za identifikaciju kompetencija i agent za analizu postojecih kurikuluma**
 - Kompetencije se više ne zadaju fiksno, nego ih agent izvodi iz oblasti, obrazovnih potreba
   i studije slučaja koje daje agent za analizu potreba. Svaka je vezana za potrebe koje pokriva.
