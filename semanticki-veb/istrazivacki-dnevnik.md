@@ -115,6 +115,3 @@
 - Potrebe u grafu: `ObrazovnaPotreba` i veza kompetencija → potreba, sa pravilima `potreba_bez_kompetencije`
   i `kompetencija_bez_ishoda`, da bi ceo lanac potreba → kompetencija → ishod bio proverljiv.
 - Poreklo podataka (PROV-O): šta je zadao korisnik, šta je predložio sistem, da li je ishod iz programa ili iz znanja modela.
-- SHACL umesto dela ručnih SPARQL pravila za ograničenja oblika ("ishod mora imati pitanje/zadatak..."),
-  a SPARQL ostaje za složena pravila.
-- Kasnije: poređenje GraphRAG-a i običnog RAG-a (cilj iz README-a).
