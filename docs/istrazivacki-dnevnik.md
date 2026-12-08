@@ -142,14 +142,13 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
   analizira samo taj tekst. Ako ga ne dobije, iz znanja modela opisuje šta se tipično uči iz teme na tom
   uzrastu, bez izmišljenih naziva dokumenata, i označava da izvor nije proveren.
 
-**05.12.2026. – Ulaz sa poljima, nastavak posle limita i provera pokretanja**
+**05.12.2026. – Ulaz sa poljima, nastavak posle limita i analiza agenata i faza**
 - Ulaz u sistem više nije samo tema. Korisnik može da zada ciljnu grupu, predmet, broj časova,
   šta obavezno ulazi, šta ne ulazi i dodatne zahteve
   Zadato polje je pravilo koje agenti ne menjaju, a prazno polje predlaže sistem i označava ga kao predlog.
   Granice obuhvata dobijaju svi agenti koji prave kurikulum i sadržaj.
+- Za tri studije slučaja (istorija, biologija, hemija, 5. razred) ručno je ocenjen svaki agent po fazama:
+  šta radi dobro, problemi, domenska zavisnost i šta mu treba (docs/evaluacija-agenata.md).
+- Napravljen je rezime (docs/rezime-evaluacije.md) sa zaključcima po fazama i predlozima.
 - Nastavak posle limita: odgovori modela se pamte pod imenom pokretanja, pa ponovno pokretanje
   nastavlja od mesta gde je stalo i ne troši limit za već urađene korake.
-- Skripta za proveru pokretanja: pokazuje da li je pokretanje kompletno (bez grešaka i preskočenih
-  agenata) i da li su izabrana pokretanja uporediva (isti model, seed i sastav učenika).
-- Skripta za poređenje pokretanja proširena je na tri i više pokretanja. Pravi uporednu tabelu po fazama:
-  granularnost kurikuluma i materijala, poštovanje obuhvata, usvajanje na času i rezultate testa po nivou učenika.
