@@ -1,41 +1,82 @@
 # Evaluacija agenata po studijama slučaja
 
-Napravljeno: 05.12.2026. (`python make_evaluation_sheet.py`)
+Napravljeno: 08.12.2026.
 
 ## Pokretanja
 
-| Studija slučaja | Ulaz | Pokretanje (run_*.json) | Materijali |
-|---|---|---|---|
-| Istorija | config/cases/istorija.yaml | | |
-| Biologija | config/cases/biologija.yaml | | |
-| Hemija | config/cases/hemija.yaml | | |
+| Studija slučaja | Ulaz | Osnovna verzija (run_*.json) | Sa dopunjenim grafom | Materijali (osnovna verzija) |
+|---|---|---|---|---|
+| Istorija | config/cases/istorija.yaml | run_20261205_124221 | run_20261205_134717 | output/materijali_20261205_124221 |
+| Biologija | config/cases/biologija.yaml | run_20261205_125234 | | output/materijali_20261205_125234 |
+| Hemija | config/cases/hemija.yaml | run_20261205_130001 | | output/materijali_20261205_130001 |
 
-Provera: `python check_runs.py ...` (sva tri kompletna i uporediva). Brojke: `python compare_runs.py ...` (output/poredjenje_*.md).
+Provera: `python check_runs.py ...` (kompletna i uporediva pokretanja). Brojke: `python compare_runs.py ...` (output/poredjenje_*.md).
 
-## Kako se ocenjuje
+## Kako se popunjava
 
-- **Ocena 1–5** po oblasti: 5 = na sva kontrolna pitanja DA, upotrebljivo bez izmena; 3 = upotrebljivo, ali 1–2 problema; 1 = netačno, van teme ili neupotrebljivo.
-- Uz ocenu **jedna rečenica zašto** (npr. "3 – zadatak 2 ima pogrešno rešenje").
-- **Domenska zavisnost**: niska (ocene slične u sve tri oblasti) / visoka (ocene jako različite).
-- **Problem / šta mu treba**: npr. izvor znanja (udžbenik, RAG), tipovi zadataka po oblasti, bolji model.
-- Hello world agenti su već upisani: nisu implementirani, pa se ne ocenjuju.
+Za svakog agenta, po oblasti (kolone Istorija / Biologija / Hemija):
+- **Dobro** – šta agent radi dobro u toj oblasti.
+- **Problemi** – šta ne valja (netačno, van obuhvata, neprimereno uzrastu, nelogično...).
+- **Primer / dokaz** – konkretan primer iz materijala (citat, ishod, zadatak, broj iz poredjenje.md) koji potkrepljuje dobro i probleme.
+
+Za agenta u celini (jednom, za sve tri oblasti – upiši u prvu kolonu):
+- **Domenska zavisnost** – niska (radi isto u sve tri oblasti) / srednja / visoka (kvalitet zavisi od oblasti) i zašto.
+- **Šta mu treba** – npr. izvor znanja (udžbenik, program, RAG), tipovi zadataka po oblasti, provera sadržaja, bolji model.
+
+Kontrolna pitanja ispod tabele pomažu da ništa ne promakne. Hello world agenti nisu implementirani i ne ocenjuju se.
 
 ## Faza 1 - Dizajn kurikuluma
 
 Gde gledam: kurikulum.md, izvestaj.md (odeljak 0)
 
-| Agent | Tip | Istorija | Biologija | Hemija | Domenska zavisnost | Problem / šta mu treba |
-|---|---|---|---|---|---|---|
-| Agent za analizu obrazovnih potreba | LLM | | | | | |
-| Agent za analizu predznanja | LLM | | | | | |
-| Agent generator ucenika | LLM | | | | | |
-| Agent za analizu postojecih kurikuluma | LLM | | | | | |
-| Agent za identifikaciju kompetencija | LLM | | | | | |
-| Agent za definisanje nastavnih ishoda | LLM | | | | | |
-| Agent za strukturiranje nastavnog plana | LLM | | | | | |
-| Agent za definisanje pokazatelja ostvarenosti ishoda | kod | | | | | |
-| Agent za validaciju kurikuluma | kod | | | | | |
-| Agent za generisanje dokumentacije kurikuluma | hello world | – | – | – | – | nije implementiran |
+| Agent | | Istorija | Biologija | Hemija |
+|---|---|---|---|---|
+| **Agent za analizu obrazovnih potreba** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za analizu predznanja** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent generator ucenika** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za analizu postojecih kurikuluma** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za identifikaciju kompetencija** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za definisanje nastavnih ishoda** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za strukturiranje nastavnog plana** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za definisanje pokazatelja ostvarenosti ishoda** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za validaciju kurikuluma** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za generisanje dokumentacije kurikuluma** | hello world – nije implementiran | – | – | – |
 
 <details><summary>Kontrolna pitanja</summary>
 
@@ -57,17 +98,41 @@ Gde gledam: kurikulum.md, izvestaj.md (odeljak 0)
 
 Gde gledam: lekcije.md, zadaci.md
 
-| Agent | Tip | Istorija | Biologija | Hemija | Domenska zavisnost | Problem / šta mu treba |
-|---|---|---|---|---|---|---|
-| Agent za generisanje lekcija | LLM | | | | | |
-| Agent za izbor instrukcione strategije | hello world | – | – | – | – | nije implementiran |
-| Agent za planiranje nastavnih aktivnosti | hello world | – | – | – | – | nije implementiran |
-| Agent za generisanje primera | kod | | | | | |
-| Agent za generisanje zadataka | LLM | | | | | |
-| Agent za resavanje zadataka | LLM | | | | | |
-| Agent za proveru kvaliteta materijala | kod | | | | | |
-| Agent za formatiranje i eksport | kod | | | | | |
-| Agent za organizaciju i distribuciju materijala | hello world | – | – | – | – | nije implementiran |
+| Agent | | Istorija | Biologija | Hemija |
+|---|---|---|---|---|
+| **Agent za generisanje lekcija** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za izbor instrukcione strategije** | hello world – nije implementiran | – | – | – |
+| **Agent za planiranje nastavnih aktivnosti** | hello world – nije implementiran | – | – | – |
+| **Agent za generisanje primera** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za generisanje zadataka** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za resavanje zadataka** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za proveru kvaliteta materijala** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za formatiranje i eksport** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za organizaciju i distribuciju materijala** | hello world – nije implementiran | – | – | – |
 
 <details><summary>Kontrolna pitanja</summary>
 
@@ -86,17 +151,33 @@ Gde gledam: lekcije.md, zadaci.md
 
 Gde gledam: platforma: snimak pokretanja (ucionica), izvestaj.md
 
-| Agent | Tip | Istorija | Biologija | Hemija | Domenska zavisnost | Problem / šta mu treba |
-|---|---|---|---|---|---|---|
-| Agent za pripremu nastavnog scenarija | hello world | – | – | – | – | nije implementiran |
-| Agent za upravljanje ucionicom (Classroom Controller) | hello world | – | – | – | – | nije implementiran |
-| Agent nastavnik (Teaching Agent) | LLM | | | | | |
-| Agent za upravljanje stanjem znanja ucenika | kod | | | | | |
-| Agent za pracenje nastavnih aktivnosti | hello world | – | – | – | – | nije implementiran |
-| Agent za proveru tacnosti materijala | hello world | – | – | – | – | nije implementiran |
-| Agent za izvestavanje o realizaciji nastave | hello world | – | – | – | – | nije implementiran |
-| Aktivnost: ucenici usvajaju deo lekcije | aktivnost (kod) | | | | | |
-| Model ucenika (SimpleStudent) | LLM + kod | | | | | |
+| Agent | | Istorija | Biologija | Hemija |
+|---|---|---|---|---|
+| **Agent za pripremu nastavnog scenarija** | hello world – nije implementiran | – | – | – |
+| **Agent za upravljanje ucionicom (Classroom Controller)** | hello world – nije implementiran | – | – | – |
+| **Agent nastavnik (Teaching Agent)** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za upravljanje stanjem znanja ucenika** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za pracenje nastavnih aktivnosti** | hello world – nije implementiran | – | – | – |
+| **Agent za proveru tacnosti materijala** | hello world – nije implementiran | – | – | – |
+| **Agent za izvestavanje o realizaciji nastave** | hello world – nije implementiran | – | – | – |
+| **Aktivnost: ucenici usvajaju deo lekcije** (aktivnost (kod)) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Model ucenika (SimpleStudent)** (LLM + kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
 
 <details><summary>Kontrolna pitanja</summary>
 
@@ -113,20 +194,64 @@ Gde gledam: platforma: snimak pokretanja (ucionica), izvestaj.md
 
 Gde gledam: test.md, izvestaj.md
 
-| Agent | Tip | Istorija | Biologija | Hemija | Domenska zavisnost | Problem / šta mu treba |
-|---|---|---|---|---|---|---|
-| Agent za generisanje testova | LLM | | | | | |
-| Agent za proveru obuhvata | LLM | | | | | |
-| Agent za ocenjivanje odgovora | LLM | | | | | |
-| Agent za analizu gresaka ucenika | hello world | – | – | – | – | nije implementiran |
-| Agent za analizu ostvarenosti nastavnih ciljeva | kod | | | | | |
-| Agent za adaptivno prilagodjavanje nastave | kod | | | | | |
-| Agent za evaluaciju celokupnog kurikuluma | kod | | | | | |
-| Agent za evaluaciju kvaliteta (Evaluator Agent) | kod | | | | | |
-| Agent za optimizaciju (Optimizer Agent) | kod | | | | | |
-| Agent za upravljanje povratnom spregom | kod | | | | | |
-| Agent za generisanje zavrsnog izvestaja | kod | | | | | |
-| Aktivnost: polaganje testa | aktivnost (kod) | | | | | |
+| Agent | | Istorija | Biologija | Hemija |
+|---|---|---|---|---|
+| **Agent za generisanje testova** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za proveru obuhvata** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za ocenjivanje odgovora** (LLM) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za analizu gresaka ucenika** | hello world – nije implementiran | – | – | – |
+| **Agent za analizu ostvarenosti nastavnih ciljeva** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za adaptivno prilagodjavanje nastave** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za evaluaciju celokupnog kurikuluma** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za evaluaciju kvaliteta (Evaluator Agent)** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za optimizaciju (Optimizer Agent)** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za upravljanje povratnom spregom** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Agent za generisanje zavrsnog izvestaja** (kod) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
+| **Aktivnost: polaganje testa** (aktivnost (kod)) | Dobro | | | |
+| | Problemi | | | |
+| | Primer / dokaz | | | |
+| | Domenska zavisnost | | | |
+| | Šta mu treba | | | |
 
 <details><summary>Kontrolna pitanja</summary>
 
@@ -148,8 +273,9 @@ Gde gledam: test.md, izvestaj.md
 
 ## Zaključci
 
+- **Ulaz i obuhvat** (da li sužen ulaz radi, da li je nešto iz "ne ulazi" procurelo): 
+- **Granularnost i varijacija po oblastima** (šta je isto svuda, a šta se menja): 
 - **Agenti koji rade dobro u sve tri oblasti (domenski nezavisni):** 
 - **Agenti koji zavise od domena i šta im treba:** 
-- **Obuhvat (da li je nešto iz "ne ulazi" procurelo):** 
 - **Model učenika:** 
 - **Prioritet za zamenu / poboljšanje:** 
