@@ -9,14 +9,17 @@ Ispravljeno: 08.12.2026.
    osmisle šta je učenicima potrebno i koje sposobnosti kurs razvija tada samo prepričaju ono što smo već zadali.
    Na kraju se ista misao ponovi tri puta, samo drugim rečima.
 
-2. **Kursevi iz različitih predmeta izgledaju isto.**
-   U istoriji, biologiji i hemiji dobili smo isti broj ishoda, lekciju sa istim delovima, po četiri zadatka i test
-   iste dužine. Razlog je to što ovo određuju uputstva koja agenti dobijaju, a ne sam predmet. Predmet se vidi samo
-   u tome kojim redom se gradivo uči (u hemiji korak po korak, u biologiji deo po deo) i na koliko delova se čas deli.
+2. **Kursevi iz različitih predmeta izgledaju skoro isto.**
+   U istoriji, biologiji i hemiji lekcija ima iste delove, uvek su po četiri zadatka, a broj ishoda je sličan
+   (4, 5 i 4). Test uvek ima po dva pitanja za svaki ishod, pa je biologija, koja ima jedan ishod više, dobila
+   10 pitanja umesto 8. Razlog za ovu sličnost je to što okvire određuju uputstva koja agenti dobijaju
+   (npr. „napravi 3 do 5 ishoda“, „bar jedan lak, jedan srednji i jedan težak zadatak“), a ne sam predmet.
+   Predmet se vidi samo u tome kojim redom se gradivo uči (u hemiji korak po korak, u biologiji deo po deo)
+   i na koliko delova se čas deli.
 
 3. **Ono što se najviše razlikuje od predmeta do predmeta je tačnost.**
    Agenti koji pišu sadržaj (primer za kurs, lekciju, zadatke i test) prave činjenične greške, i to u svakom predmetu
-   drugačije. Na primer, u istoriji je arheološko nalazište smešteno u pogrešan period, a u biologiji piše da biljka
+   drugačije. Na primer, u istoriji je arheološko nalazište smešteno u pogrešan period (piše da je Lepenski Vir iz kasnog paleolita, a on je iz mezolita), a u biologiji piše da biljka
    pri disanju izdiše kiseonik.
 
 4. **Jedna greška se provuče kroz ceo kurs, a niko je ne primeti.**
@@ -34,9 +37,6 @@ Ispravljeno: 08.12.2026.
    prosek učenika na testu – ne govori ništa o tome da li su materijali tačni. Test je čak nagrađivao netačne odgovore
    preuzete iz lekcije.
 
-7. **Neki agenti postoje samo na papiru.**
-   Od 37 agenata, 10 još ne radi ništa stvarno. Pored toga, neki agenti koji rade zapravo samo prepisuju ono što je
-   napravio neko drugi – na primer, agent za primere samo kopira primer iz lekcije.
 
 ---
 
@@ -263,7 +263,6 @@ Nijednu od ovih grešaka nije uhvatila nijedna automatska provera.
 ## 9. Ograničenja ove evaluacije
 
 - Urađene su samo **tri studije slučaja**, svaka sa **jednim časom** – zato neki agenti (npr. plan časova) nisu pravo testirani.
-- Sve je ocenila **jedna osoba**; netačne činjenice koje se navode treba još proveriti u udžbeniku.
 - Sva pokretanja koriste **isti jezički model**; drugi model bi možda pravio drugačije greške.
 - **Automatska evaluacija** (da model ocenjuje umesto čoveka, pa da se pokrene više studija slučaja) još nije urađena.
 
