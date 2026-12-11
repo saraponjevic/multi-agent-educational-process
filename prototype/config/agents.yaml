@@ -27,8 +27,11 @@
 
 settings:
   max_feedback_iterations: 0   # koliko puta najviše evaluacija može vratiti tok nazad (svaka dorada = još LLM poziva)
-  quality_threshold: 60        # ispod ove ocene evaluator trazi doradu (ocena = prosek testa; pocetnik namerno
-                               # dobija ~10-30, pa bi prag 75 trazio doradu u SVAKOM pokretanju)
+  quality_threshold: 60        # ispod ove ocene evaluator trazi doradu
+  quality_weights:             # ocena kvaliteta = tezina x ucenje (prosek testa) + tezina x materijali
+    learning: 0.5              #   (materijali = 100 - kazneni poeni za probleme koje su nasli evaluator lekcije
+    materials: 0.5             #    i provera kvaliteta) - vidi agents/phase4_evaluation/quality_evaluator.py
+  achievement_threshold: 0.7   # ishod je OSTVAREN ako razred osvoji bar 70% poena na pitanjima za njega (ranije 50%)
   stop_on_error: true          # ako agent pukne, prekini rad (ne trosi LLM kvotu uzalud)
 
 phases:
@@ -55,6 +58,8 @@ agents:
     step: 1
     type: local
     function: "agents.phase1_curriculum.needs_analysis"
+    params:
+      self_review: true         # napisi -> oceni (evaluator) -> ispravi, pre nego sto rezultat ide dalje
 
   - id: prior_knowledge_analysis   # KLJUCNI (LLM) - predznanje publike IZ OBLASTI, po nivou ucenika
     name: "Agent za analizu predznanja"
@@ -104,16 +109,21 @@ agents:
     step: 3
     type: local
     function: "agents.phase1_curriculum.learning_outcomes"
+    params:
+      self_review: true         # napisi -> oceni (evaluator) -> ispravi, pre nego sto rezultat ide dalje
     requires: [competency_identification, prior_knowledge_analysis]
     optional: [existing_curricula_analysis]   # ishodi iz nastavnog programa kao polazna tacka
 
   - id: curriculum_structure   # KLJUCNI (LLM)
     name: "Agent za strukturiranje nastavnog plana"
     phase: curriculum_design
-    step: 4
+    step: 5                     # POSLE pokazatelja (korak 4): plan cita ishode iz grafa SA pokazateljima.
+                                # Ranije su bili u istom koraku pa je plan nekad dobio ishode bez pokazatelja
+                                # (trka) - drugaciji prompt, pa drugaciji plan i lekcija pri istom ulazu.
     type: local
     function: "agents.phase1_curriculum.curriculum_structure"
     requires: [learning_outcomes, competency_identification]
+    optional: [achievement_indicators]
 
   - id: achievement_indicators
     name: "Agent za definisanje pokazatelja ostvarenosti ishoda"
@@ -126,15 +136,23 @@ agents:
   - id: curriculum_validation
     name: "Agent za validaciju kurikuluma"
     phase: curriculum_design
-    step: 5
+    step: 6
     type: local
     function: "agents.phase1_curriculum.curriculum_validation"
     requires: [curriculum_structure, achievement_indicators, learning_outcomes]
 
+  - id: curriculum_evaluator   # LLM - EVALUATOR KURIKULUMA: nezavisno proveri KONACNU studiju slucaja i ishode
+    name: "Evaluator kurikuluma"
+    phase: curriculum_design
+    step: 6
+    type: local
+    function: "agents.phase1_curriculum.curriculum_evaluator"
+    requires: [needs_analysis, learning_outcomes]
+
   - id: curriculum_documentation
     name: "Agent za generisanje dokumentacije kurikuluma"
     phase: curriculum_design
-    step: 6
+    step: 7
     type: local
     function: "agents.phase1_curriculum.curriculum_documentation"
     requires: [curriculum_validation, learning_outcomes, curriculum_structure]
@@ -147,6 +165,8 @@ agents:
     step: 1
     type: local
     function: "agents.phase2_content.lesson_generator"
+    params:
+      self_review: true         # napisi -> oceni (evaluator) -> ispravi, pre nego sto rezultat ide dalje
     requires: [curriculum_structure, learning_outcomes]
     optional: [optimizer]
 
@@ -192,6 +212,14 @@ agents:
     function: "agents.phase2_content.exercise_solver"
     requires: [exercise_generator]
 
+  - id: lesson_evaluator   # LLM - EVALUATOR LEKCIJE: tacnost, uzrast, obuhvat, logika (samo ocenjuje, ne menja)
+    name: "Evaluator lekcije"
+    phase: content_creation
+    step: 2
+    type: local
+    function: "agents.phase2_content.lesson_evaluator"
+    requires: [lesson_generator, learning_outcomes]
+
   - id: material_quality_check
     name: "Agent za proveru kvaliteta materijala"
     phase: content_creation
@@ -199,7 +227,7 @@ agents:
     type: local
     function: "agents.phase2_content.material_quality_check"
     requires: [lesson_generator, example_generator, exercise_generator, exercise_solver, activity_planning]
-    optional: [learning_outcomes]
+    optional: [learning_outcomes, lesson_evaluator]   # primedbe evaluatora lekcije ulaze u primedbe kvaliteta
 
   - id: formatting_export
     name: "Agent za formatiranje i eksport"
@@ -352,6 +380,7 @@ agents:
     step: 5
     type: local
     function: "agents.phase4_evaluation.quality_evaluator"
+    optional: [lesson_evaluator, curriculum_evaluator]   # problemi u lekciji i kurikulumu smanjuju ocenu kvaliteta
     requires: [answer_grader, material_quality_check, teaching_report]
 
   - id: optimizer
@@ -394,7 +423,12 @@ agents:
 #  (Stari nacin - fiksni spisak - i dalje radi: students: [{id, name, class, params}])
 # =====================================================================
 students:
-  class: "agents.students.simple_student:SimpleStudent"
+  # MODEL UCENIKA (ista uloga u sistemu, razlicito ponasanje):
+  #   KnowledgeSpaceStudent - prostor znanja + BLIM: na casu uci samo ono za sta zna preduslove,
+  #                           na testu odluku tacno/netacno donosi BLIM (docs/istrazivanja/)   <- TRENUTNO
+  #   SimpleStudent         - grubi: svaki deo casa "kockicom", test preko LLM-a (prva evaluacija, za poredjenje)
+  class: "agents.students.knowledge_space_student:KnowledgeSpaceStudent"
+  # class: "agents.students.simple_student:SimpleStudent"
   generator: student_generator
 
 

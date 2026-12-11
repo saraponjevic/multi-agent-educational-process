@@ -101,6 +101,13 @@ class StudentInterface(ABC):
                 self.remember({"id": f"P_{o}", "concept": text, "content": f"Umem: {text}",
                                "outcomes": [o]}, PRIOR)
 
+    def set_knowledge_structure(self, structure: dict, segments: list | None = None):
+        """
+        STRUKTURA ZNANJA kursa (preduslovi medju ishodima + redosled delova casa). Aktivnost je predaje
+        uceniku pre svakog dela casa. Podrazumevano se NE koristi (SimpleStudent uci "kockicom");
+        koristi je ucenik zasnovan na prostoru znanja (agents/students/knowledge_space_student.py).
+        """
+
     def items(self, source: str | None = None) -> list:
         return [k for k in self.memory["known"] if source is None or k.get("source") == source]
 

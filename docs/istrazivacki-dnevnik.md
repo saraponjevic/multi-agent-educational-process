@@ -152,3 +152,48 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
 - Napravljen je rezime (docs/rezime-evaluacije.md) sa zaključcima po fazama i predlozima.
 - Nastavak posle limita: odgovori modela se pamte pod imenom pokretanja, pa ponovno pokretanje
   nastavlja od mesta gde je stalo i ne troši limit za već urađene korake.
+
+
+---
+
+## Nedelja 8
+
+**Period:** 09.12.2026 – 15.12.2026.
+
+**11.12.2026. – Simulirani učenik zasnovan na prostoru znanja i BLIM-u + evaluatori za materijale**
+
+*Prostor znanja*
+- Od preduslova među ishodima formira se prostor znanja: sva stanja znanja koja poštuju preduslove.
+- Dodata je provera da li nastavnik na času predaje ishod pre njegovog preduslova.
+
+*Novi simulirani učenik*
+- Na času usvaja deo samo ako zna preduslove ishoda (strogo), a propušten raniji korak istog ishoda
+  mu samo smanjuje šansu (blaže). Ne „propušta“ ono što zna od ranije, a stanje znanja mu uvek poštuje preduslove.
+- Odgovori na testu se generišu po BLIM modelu: tačno sa 90% ako zna ishod, inače samo srećan pogodak.
+  Dobija se tabela odgovora (učenik × pitanje).
+
+*Evaluatori*
+- Dodat je evaluator lekcije, koji proverava tačnost činjenica, uzrast, obuhvat i logiku i prijavljuje probleme sa citatom.
+  Za sada radi iz znanja modela, a kasnije može da proverava prema udžbeniku. Na lekcijama iz prve evaluacije
+  pronašao je dve od tri glavne greške (Lepenski Vir, disanje biljke).
+- Dodat je evaluator kurikuluma na kraju faze 1, koji proverava konačnu studiju slučaja i ishode.
+- Agenti koji pišu sadržaj (analiza potreba, ishodi, lekcija) sada pre predaje pozovu evaluatora i jednom isprave
+  ono što on nađe. Tako se greška ispravlja tamo gde je nastala, pre nego što stigne do zadataka i testa.
+
+*Ocena uspeha*
+- Ocena kvaliteta više nije samo prosek testa: pola ocene je rezultat učenika, a pola kvalitet materijala
+  (umanjuje se za greške koje nađu evaluatori i provera kvaliteta).
+- Ishod se smatra ostvarenim tek kad razred osvoji bar 70% poena (ranije 50%).
+
+*Ostalo*
+- Popravljena je greška u redosledu agenata zbog koje su se plan i lekcija ponekad razlikovali za isti ulaz.
+- Agent za stanje znanja sada preuzima stanje znanja od simuliranog učenika, pa faza 3, test i izveštaj
+  prikazuju isto stanje (ranije je agent računao svoje, po drugom pravilu).
+
+*Prvi rezultati (istorija)*
+- Sa istim materijalima kao u prvoj evaluaciji, novi učenik više ne uči ništa bez preduslova (ranije 3 puta),
+  a preskakanje koraka je palo sa 13 na 4 slučaja.
+- Ocena kvaliteta: ranije 76.6, sada 60.5; ostvareni ishodi: ranije 4 od 4, sada 1 od 4.
+- Sa evaluatorima koji ispravljaju: studija slučaja je ispravljena (Lepenski Vir sada u mezolitu), a preduslovi
+  među ishodima su logičniji. Lekcija je i posle ispravke imala par problema, a evaluator ponekad i sam pogreši.
+

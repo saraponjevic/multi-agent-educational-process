@@ -38,6 +38,7 @@ USER_FIELDS = {
     "exclude":      "sta NE ulazi - granica obuhvata (spisak)",
     "requirements": "dodatni zahtevi (slobodan tekst)",
     "curriculum_source": "izvod iz zvanicnog nastavnog programa (tekst ili putanja do .txt/.md fajla)",
+    "textbook_source": "izvod iz udzbenika za evaluator lekcije (tekst ili putanja do .txt/.md fajla)",
 }
 
 
@@ -134,6 +135,7 @@ def run_simulation(topic: str | None = None, use_kg: bool = True, verbose: bool 
     # koji model je radio i koliko je odgovora doslo iz kesa (bitno za poredjenje pokretanja)
     final_state["llm"] = {"description": llm.describe(), "model": llm.MODEL if llm.ENABLED else "mock",
                           **llm.cache_stats()}
+    final_state["student_model"] = getattr(registry.student_class, "__name__", None)   # koji model ucenika
 
     # ---------------- EVIDENCIJA ----------------
     out_dir = ROOT / "output"

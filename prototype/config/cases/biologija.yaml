@@ -18,4 +18,5 @@ exclude:                      # sta NE ulazi (granica obuhvata)
 requirements: ""
 # curriculum_source: "config/cases/izvori/biologija.txt"   # opciono: izvod iz zvanicnog programa (tekst ili .txt fajl);
 #                                                     # bez njega agent za postojece kurikulume radi iz znanja modela
+# textbook_source: "config/cases/izvori/biologija_udzbenik.txt"   # opciono: izvod iz udzbenika - evaluator lekcije proverava cinjenice prema njemu
 session: "biologija"          # ime za nastavak posle limita

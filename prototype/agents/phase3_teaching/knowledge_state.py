@@ -12,6 +12,11 @@ STATUS: pravi agent (bez LLM-a). Cita STVARNO stanje iz memorije ucenika posle c
     stanje znanja  = skup savladanih ishoda
     spoljna ivica  = nesavladani ishodi ciji su svi preduslovi savladani (sledece za ucenje)
 
+UCENIK ZASNOVAN NA PROSTORU ZNANJA (KnowledgeSpaceStudent) vec ima svoje STANJE ZNANJA (uvek postuje preduslove).
+Tada se ono preuzima kao jedino tacno: savladani ishodi = stanje ucenika, a procene po ishodima se uskladjuju sa njim
+(savladan >= 0.5, nesavladan < 0.5), da bi graf, izvestaj i faza 4 videli ISTO sto i ucenik.
+Za SimpleStudent-a sve ostaje kao ranije (procena iz delova casa, prag 0.5).
+
 Struktura znanja (graf preduslova medju ishodima): preduslovi koje je naveo agent za ishode;
 ako ih nema - izvodi se iz grafa preduslova medju temama (agents/knowledge_model.py).
 
@@ -48,9 +53,22 @@ def run(data: dict) -> dict:
         prior = prior or {}
         class_values = km.values_from_class(segments, learned)
         prior_state[sid] = km.analyze(prior, structure)
+        own_state = st.get("knowledge_state")          # stanje znanja od ucenika zasnovanog na prostoru znanja
+        if own_state is not None:
+            ms = set(own_state)
+            class_values = {o: (max(v, 0.5) if o in ms else min(v, 0.49)) for o, v in class_values.items()}
+            for o in ms:
+                class_values.setdefault(o, 1.0)
+            prior = {o: (v if o in ms else min(v, 0.49)) for o, v in prior.items()}
+            unit_outcomes = {}
+            for s in segments:
+                unit_outcomes.setdefault(s.get("unit"), set()).update(s.get("outcomes") or [])
+            mastered_units = [u for u, outs in unit_outcomes.items() if outs and outs <= ms]
         known = km.analyze(km.combine(prior, class_values), structure)
         state[sid] = {
-            "estimate": st.get("ratio", 0.0),
+            "estimate": (round(len(own_state) / len(structure["nodes"]), 2) if own_state is not None
+                         and structure.get("nodes") else st.get("ratio", 0.0)),
+            "state_source": "model ucenika (prostor znanja)" if own_state is not None else "delovi casa (prag 0.5)",
             "learned": st.get("learned", 0),
             "heard": st.get("heard", 0),
             "mastered_units": mastered_units,

@@ -12,6 +12,8 @@ export const ARTIFACT_TITLES = {
   achievement_indicators: 'Pokazatelji ostvarenosti',
   curriculum_documentation: 'Dokumentacija kurikuluma',
   lesson_generator: 'Lekcije',
+  lesson_evaluator: 'Ocena lekcije (evaluator)',
+  curriculum_evaluator: 'Ocena kurikuluma (evaluator)',
   example_generator: 'Zbirka rešenih primera',
   exercise_generator: 'Zadaci',
   exercise_solver: 'Provera zadataka (rešavač)',

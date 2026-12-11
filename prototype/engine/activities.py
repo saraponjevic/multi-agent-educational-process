@@ -38,6 +38,9 @@ def act_learn(student, resource: dict, ctx: dict) -> dict | None:
     piece = (resource or {}).get("segment")
     if not piece:
         return None
+    if ctx.get("structure") is not None:
+        # STRUKTURA ZNANJA (preduslovi + redosled delova casa) - koristi je ucenik zasnovan na prostoru znanja
+        student.set_knowledge_structure(ctx["structure"], (resource or {}).get("segments"))
     if ctx.get("outcome_order") is not None:
         # predznanje - samo prvi put; isti delovi znanja kao sa casa, samo dobijeni unapred
         student.set_prior_outcomes(ctx["outcome_order"], (resource or {}).get("segments"),
@@ -190,6 +193,7 @@ def make_activity_node(spec, registry, phase_name: str, kg=None):
             outcomes = ((state.get("results") or {}).get("learning_outcomes") or {}).get("outcomes")
             structure = km.structure_from_graph(kg) if kg is not None else \
                 km.structure_from_segments((resource or {}).get("segments", []), outcomes)
+            ctx["structure"] = structure
             ctx["outcome_order"] = km.ordered_outcomes(structure)
             ctx["outcome_text"] = {n["id"]: n.get("text") or n["id"] for n in structure["nodes"]}
         if spec.action == "take_test" and kg is not None:

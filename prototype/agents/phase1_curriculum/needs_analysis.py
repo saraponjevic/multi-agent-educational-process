@@ -80,6 +80,20 @@ Vrati JSON:
     constraints = result.get("constraints") or []
     if isinstance(constraints, str):
         constraints = [constraints]
+
+    # NAPISI -> OCENI -> ISPRAVI: evaluator kurikuluma proveri studiju slucaja, pa se ona jednom ispravi
+    review = None
+    if (data.get("params") or {}).get("self_review") and result.get("case_study"):
+        from agents.phase1_curriculum.curriculum_evaluator import evaluate_case_study
+        from agents.revision import revise_case_study
+        ctx = {**course, "target_group": course.get("target_group") or result.get("target_group")}
+        found = evaluate_case_study(ctx, result["case_study"])
+        review = {"issues": found["issues"], "source": found["source"], "revised": False,
+                  "before": result["case_study"]}
+        if found["issues"]:
+            result["case_study"] = revise_case_study(ctx, result["case_study"], found["issues"])
+            review["revised"] = True
+
     return {
         "domain": result.get("domain"),
         "needs": result.get("needs", []),
@@ -91,5 +105,6 @@ Vrati JSON:
             "constraints": [str(c) for c in constraints],
             "uses_code": uses_code,
         },
+        "review": review,
         "_source": result.get("_source"),
     }

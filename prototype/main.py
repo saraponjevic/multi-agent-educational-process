@@ -58,6 +58,7 @@ def main():
     parser.add_argument("--exclude", help="sta NE ulazi (odvojeno zarezom)")
     parser.add_argument("--requirements", help="dodatni zahtevi")
     parser.add_argument("--curriculum-source", help="izvod iz nastavnog programa: tekst ili putanja do .txt/.md")
+    parser.add_argument("--textbook-source", help="izvod iz udzbenika za evaluator lekcije: tekst ili putanja do .txt/.md")
     args = parser.parse_args()
 
     if args.test_llm:
@@ -85,7 +86,8 @@ def main():
     user_input = (yaml.safe_load(Path(args.input).read_text(encoding="utf-8")) or {}) if args.input else {}
     flags = {"topic": args.course, "target_group": args.target_group, "subject": args.subject,
              "num_units": args.units, "include": args.include, "exclude": args.exclude,
-             "requirements": args.requirements, "curriculum_source": args.curriculum_source}
+             "requirements": args.requirements, "curriculum_source": args.curriculum_source,
+             "textbook_source": args.textbook_source}
     user_input.update({k: v for k, v in flags.items() if v is not None})      # zastavice imaju prednost
     session = args.session or user_input.pop("session", None)
     run_simulation(use_kg=not args.no_kg, verbose=False, material=args.material,

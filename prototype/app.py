@@ -88,6 +88,7 @@ class StartRequest(BaseModel):
     exclude: list[str] | str = []
     requirements: str = ""
     curriculum_source: str = ""   # izvod iz nastavnog programa (agent za analizu postojecih kurikuluma)
+    textbook_source: str = ""     # izvod iz udzbenika (evaluator lekcije)
     session: str = ""        # ime pokretanja za nastavak posle limita (vidi engine/llm.py)
 
 

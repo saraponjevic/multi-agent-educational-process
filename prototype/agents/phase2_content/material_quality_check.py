@@ -42,6 +42,10 @@ def run(data: dict) -> dict:
         if not str(e.get("solution") or "").strip():
             issues.append(f"Zadatak {e.get('id')} nema resenje")
 
+    # EVALUATOR LEKCIJE (sadrzaj: tacnost, uzrast, obuhvat, logika) - ovo pravila iznad ne vide
+    for it in (inp.get("lesson_evaluator") or {}).get("issues", []):
+        issues.append(f"Lekcija {it.get('unit')} [{it.get('type')}]: {it.get('problem')} (citat: „{it.get('quote', '')[:80]}“)")
+
     for zid in solver.get("mismatches", []):
         note = (solver.get("solutions", {}).get(zid) or {}).get("note", "")
         issues.append(f"Zadatak {zid}: resavac se ne slaze sa autorom ({note or 'proveriti racun'})")

@@ -108,6 +108,22 @@ Vrati JSON:
     for lesson in result.get("lessons", []):
         lesson["sections"] = [s for s in lesson.get("sections", []) if isinstance(s, dict)]
         lesson["text"] = lesson_text(lesson)
+
+    # NAPISI -> OCENI -> ISPRAVI: evaluator lekcije proveri lekciju pre nego sto ide dalje (zadaci, test, cas)
+    if (data.get("params") or {}).get("self_review") and result.get("lessons"):
+        from agents.phase2_content import lesson_evaluator
+        from agents.revision import revise_lessons
+        found = lesson_evaluator.run({"course": course, "inputs": {
+            "lesson_generator": result, "learning_outcomes": data["inputs"].get("learning_outcomes")}})
+        result["review"] = {"issues": found["issues"], "source": found["source"], "revised": False}
+        if found["issues"]:
+            fixed = revise_lessons(course, result["lessons"], found["issues"])
+            for lesson in fixed:
+                lesson["sections"] = [s for s in lesson.get("sections", []) if isinstance(s, dict)]
+                lesson["text"] = lesson_text(lesson)
+            result["review"]["before"] = result["lessons"]
+            result["lessons"] = fixed
+            result["review"]["revised"] = True
     return result
 
 

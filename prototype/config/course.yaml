@@ -49,7 +49,21 @@ random_seed: 42
 #            a odgovor se sprovodi u skladu s tom procenom (ponudjeni odgovori: kod; otvorena: model)
 #   memory - isto, ali u jednom koraku - model cesto ipak odgovori tacno iz SVOG znanja
 #   plan   - kod unapred odredi tacno/delimicno/pogresno po pokrivenosti ishoda, model to samo glumi
-test_answer_mode: hybrid
+test_answer_mode: hybrid         # vazi za SimpleStudent; KnowledgeSpaceStudent uvek odgovara po BLIM-u
+
+# Ucenik zasnovan na PROSTORU ZNANJA i BLIM-u (KnowledgeSpaceStudent, config/agents.yaml -> students):
+#   careless_error      - BLIM beta: verovatnoca da POGRESI iako zna ishod (nepaznja, zabuna)
+#   lucky_guess_open    - BLIM eta za OTVORENA pitanja: verovatnoca da POGODI iako ne zna
+#                         (za pitanja sa ponudjenim odgovorima eta = 1 / broj ponudjenih odgovora)
+#   prerequisite_factor - na casu, STROGO: ucenik ne zna PREDUSLOV ishoda (prostor znanja)
+#                         -> verovatnoca ucenja x faktor (0 = nemoguce, 1 = preduslovi se ne gledaju)
+#   step_factor         - na casu, BLAZE: zna preduslove, ali je propustio RANIJI KORAK istog ishoda
+#                         (npr. korak 1 resenog primera) -> verovatnoca ucenja x faktor
+student_model:
+  careless_error: 0.1
+  lucky_guess_open: 0.05
+  prerequisite_factor: 0.1
+  step_factor: 0.5
 
 # Profili simuliranih ucenika - RUCNI (u rezimu generated ih pravi agent student_generator)
 #   description           - ko je ucenik (LLM ga "glumi" na testu)

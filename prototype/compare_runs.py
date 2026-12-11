@@ -165,6 +165,36 @@ def graph_summary(path: Path, log: dict) -> dict:
     return out
 
 
+def knowledge_space_rows(r: dict, d: dict, level_of: dict) -> dict:
+    """
+    PROSTOR ZNANJA (iz preduslova medju ishodima - radi i za stara pokretanja) i BLIM (samo za ucenika
+    zasnovanog na prostoru znanja): stanja znanja ucenika posle casa i tabela odgovora (1 tacno, 0 netacno).
+    """
+    from agents import knowledge_space as ks
+    from agents.knowledge_model import build_structure
+    outcomes = [o for o in (r.get("learning_outcomes") or {}).get("outcomes", []) if isinstance(o, dict) and o.get("id")]
+    structure = build_structure([{"id": o["id"], "unit": 1} for o in outcomes],
+                                requires={o["id"]: list(o.get("prerequisites") or []) for o in outcomes})
+    desc = ks.describe(structure)
+    segments = (r.get("teacher") or {}).get("segments", [])
+    order = ks.check_order(structure, segments)
+    tt = ((r.get("test_taking") or {}).get("participants") or {})
+    blim = {sid: out.get("blim") for sid, out in tt.items() if isinstance(out, dict) and out.get("blim")}
+    states, table = [], []
+    for sid in sorted(blim):
+        b = blim[sid]
+        states.append(f"{sid} ({level_of.get(sid, '?')}): {{{', '.join(b.get('knowledge_state') or [])}}}")
+        resp = b.get("responses") or {}
+        table.append(f"{sid}: " + " ".join(f"{q}={v}" for q, v in sorted(resp.items(), key=lambda x: (len(x[0]), x[0]))))
+    return {
+        "Prostor znanja (ishodi / moguca stanja / bez preduslova bi bilo)":
+            f"{desc['items']} / {desc['states']}{'+' if desc['states_truncated'] else ''} / {desc['max_states']}",
+        "Cas predaje ishod pre njegovog preduslova": "; ".join(p["msg"] for p in order) or "ne",
+        "Stanje znanja posle casa (BLIM)": "; ".join(states) or "- (stari model ucenika)",
+        "Tabela odgovora po BLIM-u (1 tacno, 0 netacno)": " ‖ ".join(table) or "- (stari model ucenika)",
+    }
+
+
 def summarize(path: Path) -> dict:
     d = json.loads(path.read_text(encoding="utf-8"))
     r, c = d.get("results", {}), d.get("course", {})
@@ -240,12 +270,26 @@ def summarize(path: Path) -> dict:
         "Zadaci po tezini": count(exercises, "difficulty"),
         "Resavac se ne slaze sa resenjem": len((r.get("exercise_solver") or {}).get("mismatches") or []),
         "Primedbe provere kvaliteta": len(qc.get("issues") or []),
+        "Ispravke pre predaje (napisi -> oceni -> ispravi)": "; ".join(
+            f"{name}: {len((r.get(a) or {}).get('review', {}).get('issues', []))} primedbi"
+            + (", ispravljeno" if (r.get(a) or {}).get("review", {}).get("revised") else "")
+            for a, name in (("needs_analysis", "studija slucaja"), ("learning_outcomes", "ishodi"),
+                            ("lesson_generator", "lekcija")) if (r.get(a) or {}).get("review") is not None)
+            or "- (nije postojalo)",
+        "Evaluator kurikuluma - preostalo (konacna verzija)": (
+            "; ".join(f"[{i['area']}/{i['type']}] {i['problem']}" for i in (r.get('curriculum_evaluator') or {}).get('issues', []))
+            or "nema problema") if r.get("curriculum_evaluator") else "- (nije postojao)",
+        "Evaluator lekcije (izvor / problemi)": (
+            f"{(r.get('lesson_evaluator') or {}).get('source')}: "
+            + ("; ".join(f"[{i['type']}] {i['problem']}" for i in (r.get('lesson_evaluator') or {}).get('issues', []))
+               or "nema problema")) if r.get("lesson_evaluator") else "- (nije postojao)",
 
         "# Obuhvat (heuristika - proveri rucno)": None,
         "Pojmovi iz \"ne ulazi\" u materijalima": scope_leaks(
             c, {"lekcije": lesson_text, "zadaci": exercise_text, "test": test_text}),
 
         "# Faza 3 - cas": None,
+        "Model ucenika": d.get("student_model") or "SimpleStudent (stari zapis)",
         "Delova casa": total_segments,
         "Usvojeno na casu po uceniku": "; ".join(class_rows) or "-",
         "Usvojeno BEZ preduslova (ukupno)": f"{bad_total} od {learned_total}" if learned_total else "-",
@@ -257,6 +301,7 @@ def summarize(path: Path) -> dict:
         "Prosek po nivou": ", ".join(f"{lv}: {avg[lv]}" for lv in [*LEVEL_ORDER, *sorted(set(avg) - set(LEVEL_ORDER))]
                                      if lv in avg) or "-",
         "Redosled pocetnik < prosecni < napredni": order_ok,
+        **knowledge_space_rows(r, d, level_of),
         "Ostvareni ishodi": f"{sum(1 for v in achieved.values() if v)} od {len(achieved)}" if achieved else "-",
         "Ocena kvaliteta (evaluator)": (r.get("quality_evaluator") or {}).get("score"),
 

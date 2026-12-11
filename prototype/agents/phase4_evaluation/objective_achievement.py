@@ -34,12 +34,14 @@ def run(data: dict) -> dict:
     class_state = (inp.get("knowledge_state") or {})
 
     # --- 1) razred ---
+    # ishod je OSTVAREN ako razred osvoji bar `achievement_threshold` poena na pitanjima za njega (config: 0.7)
+    threshold = float(data["settings"].get("achievement_threshold", 0.7))
     achieved, details = {}, []
     if kg is not None:
         for r in kg.query(USPEH_PO_ISHODU):
             oid = r["ishod"].removeprefix(":Ishod_")
             uspeh = float(r["uspeh"]) if r["uspeh"] is not None else None
-            achieved[oid] = uspeh is not None and uspeh >= 0.5
+            achieved[oid] = uspeh is not None and uspeh >= threshold
             details.append({"outcome": oid, "text": r["naziv"], "success": None if uspeh is None else round(uspeh, 2),
                             "answers": int(r["odgovora"])})
             print(f"      [ishodi] {oid}: uspeh {'-' if uspeh is None else f'{uspeh:.0%}'}")

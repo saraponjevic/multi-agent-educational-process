@@ -75,6 +75,7 @@ def check(path: Path) -> dict:
         problems.append("mock rezim")
     if not (results.get("final_report") or {}).get("summary"):
         problems.append("nema zavrsnog izvestaja")
+    student_model = run.get("student_model") or "SimpleStudent"
     students = sorted(s.get("id", "?") + ":" + str(s.get("level", "?"))
                       for s in (results.get("student_generator") or {}).get("students", []))
     return {
@@ -84,7 +85,7 @@ def check(path: Path) -> dict:
         "session": run.get("llm", {}).get("session"),
         "cache": (run.get("llm", {}).get("from_cache"), run.get("llm", {}).get("new_llm_calls")),
         "status": status, "errors": errors, "hello": hello, "problems": problems,
-        "students": students, "complete": not problems,
+        "students": students, "student_model": student_model, "complete": not problems,
     }
 
 
@@ -113,7 +114,7 @@ def main():
         print(f"   kompletno: {'DA' if r['complete'] else 'NE - ' + ', '.join(r['problems'])}")
         print(f"   ulaz - zadao korisnik: {', '.join(r['given']) if r['given'] else '(stari zapis ili samo tema)'}"
               f"{'   | predlog sistema: ' + ', '.join(r['proposed']) if r['proposed'] else ''}")
-        print(f"   model: {r['model']}   seed: {r['seed']}   casova: {r['units']}")
+        print(f"   model: {r['model']}   seed: {r['seed']}   casova: {r['units']}   model ucenika: {r['student_model']}")
         if r["session"]:
             print(f"   sesija: {r['session']}   iz kesa: {r['cache'][0]}   novih poziva modela: {r['cache'][1]}")
         for e in r["errors"]:

@@ -44,6 +44,11 @@ def run(data: dict) -> dict:
                         + (f"NE ulazi (uci se kasnije): {to_text(program['not_at_this_level'])}\n"
                            if program.get("not_at_this_level") else ""))
 
+    # broj ishoda raste sa obuhvatom: 1 cas -> 3 do 5 (isto kao ranije), vise casova -> vise ishoda,
+    # da bi prostor znanja nad ishodima bio dovoljno bogat (sugestija profesora)
+    units = int(course.get("num_units") or 1)
+    count = "3 do 5" if units <= 1 else f"{2 * units + 2} do {3 * units + 3}"
+
     user = f"""Kurs: {course['topic']}
 Ciljna grupa: {course.get('target_group', '')}
 Broj nastavnih jedinica: {course['num_units']}
@@ -52,7 +57,7 @@ Kompetencije koje treba razviti: {to_text(competencies)}
 Predznanje ucenika: {to_text(prior)}
 {scope_text(course)}
 {program_text}
-Definisi 3 do 5 merljivih nastavnih ishoda, poredjanih od osnovnijih ka slozenijim.
+Definisi {count} merljivih nastavnih ishoda, poredjanih od osnovnijih ka slozenijim.
 Svaki ishod vezi za jednu kompetenciju (polje "competency" = oznaka kompetencije, npr. K1).
 Za svaki ishod navedi i "prerequisites": oznake RANIJIH ishoda ovog kursa bez kojih se taj ishod
 STVARNO ne moze savladati (npr. da bi izracunao brzinu, mora znati sta je brzina).
@@ -71,6 +76,19 @@ Vrati JSON u formatu:
     ]}
     result = ask_json(SYSTEM, user, fallback)
     clean_prerequisites(result.get("outcomes") or [])
+
+    # NAPISI -> OCENI -> ISPRAVI: evaluator kurikuluma proveri ishode i preduslove, pa se oni jednom isprave
+    if (data.get("params") or {}).get("self_review") and result.get("outcomes"):
+        from agents.phase1_curriculum.curriculum_evaluator import evaluate_outcomes
+        from agents.revision import revise_outcomes
+        found = evaluate_outcomes(course, result["outcomes"])
+        result["review"] = {"issues": found["issues"], "source": found["source"], "revised": False,
+                            "before": result["outcomes"]}
+        if found["issues"]:
+            fixed = revise_outcomes(course, result["outcomes"], found["issues"])
+            clean_prerequisites(fixed)
+            result["outcomes"] = fixed
+            result["review"]["revised"] = True
     return result
 
 
