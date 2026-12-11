@@ -188,6 +188,13 @@ def run_simulation(topic: str | None = None, use_kg: bool = True, verbose: bool 
             print(f"   - [{v['pravilo']}]{kind} {v['poruka']}  (odgovoran: {v['odgovoran']})")
         print(f"Graf sacuvan u:                    {', '.join(str(f.relative_to(ROOT)) for f in files)}")
         print("   (.ttl fajl moze da se otvori u Protege-u; upiti: python kg_query.py)")
+        try:                                  # interaktivna vizualizacija grafa (ne sme da obori pokretanje)
+            from engine.graph_view import write_html
+            ttl = next((f for f in files if str(f).endswith(".ttl")), None)
+            if ttl:
+                print(f"Vizualizacija grafa:               {write_html(ttl).relative_to(ROOT)}  (otvori u pregledacu)")
+        except Exception as e:
+            print(f"   (vizualizacija grafa nije napravljena: {e})")
 
     events.emit("run_end", summary=report, errors=len(errors), iterations=final_state["iteration"],
                 files=docs, violations=violations, students=final_state.get("students", {}))

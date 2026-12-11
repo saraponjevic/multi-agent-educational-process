@@ -81,7 +81,7 @@ napisao baš za taj kurs.
 | Predznanje koje poštuje preduslove | učenik unapred zna **prve** ishode po redosledu preduslova – `agents/students/base.py` (`set_prior_outcomes`) |
 | Verovatnoća učenja po učeniku | `learning_probability` u profilu učenika (generator učenika) |
 
-## 6. Šta treba dodati
+## 6. Šta je trebalo dodati (urađeno 11.12.2026.)
 
 1. **Pravilo učenja koje poštuje preduslove.** Učenik na času usvaja deo za neki ishod samo ako je taj ishod u njegovoj
    spoljnoj ivici (zna sve preduslove). Tada važi njegova verovatnoća učenja (npr. 0.7); inače ne može da ga usvoji
@@ -97,6 +97,66 @@ napisao baš za taj kurs.
 - Učenik nikad ne nauči ishod bez njegovih preduslova; pravilo `usvojeno_bez_prethodnog_dela` treba da padne na 0.
 - Svaki učenik u svakom trenutku ima jasno stanje znanja koje ima smisla za taj predmet.
 - Simulacija se oslanja na poznatu teoriju iz literature, a ne na pravila koja smo sami izmislili.
+
+## 8. Formula: kako učenik uči i odgovara (implementirano)
+
+Implementacija: `prototype/agents/students/knowledge_space_student.py` (klasa `KnowledgeSpaceStudent`),
+parametri u `prototype/config/course.yaml` (`student_model`).
+
+### Na času – verovatnoća da učenik usvoji jedan deo časa
+
+```
+P(usvoji deo) = p_učenika × f
+
+p_učenika = verovatnoća učenja tog učenika (zavisi od nivoa, uz malo odstupanje):
+            slabiji ≈ 0.51, prosečni ≈ 0.64 i 0.77, bolji ≈ 0.88
+
+f = 1     ako zna sve preduslove ishoda i prethodni korak istog ishoda
+f = 0.5   ako zna preduslove, ali je propustio prethodni korak istog ishoda      (step_factor – blaže)
+f = 0.1   ako ne zna neki preduslov ishoda                                       (prerequisite_factor – strogo)
+
+ako deo već zna od ranije (predznanje)  ->  P = 1 (sigurno ga zna, ne može da ga „propusti“)
+```
+
+Dakle, verovatnoća učenja **nije ista za sve** (zavisi od učenika) i **zavisi od onoga što je već usvojio**
+(preduslovi, prethodni korak, predznanje).
+
+### Kada je ishod savladan
+
+```
+ishod O je savladan  ako  (usvojio je bar polovinu delova časa za O koje je čuo)
+                     i    (savladao je sve preduslove ishoda O)
+```
+
+Stanje znanja učenika = skup savladanih ishoda. Druga polovina uslova garantuje da je stanje znanja **uvek u prostoru
+znanja** (ne može se savladati O3 bez O2). Predznanje ulazi u stanje znanja od početka časa.
+
+### Na testu – BLIM
+
+```
+P(tačan odgovor na pitanje o ishodu O) = 1 − β    ako je O u stanju znanja učenika    (β = 0.1, slučajna greška)
+                                       = η        ako O nije u stanju znanja             (srećan pogodak)
+
+η = 1 / broj ponuđenih odgovora   (npr. 0.25 kod 4 ponuđena odgovora)
+η = 0.05                          kod otvorenih pitanja
+```
+
+Detaljnije: [blim.md](blim.md).
+
+### Primer (istorija)
+
+Prosečni učenik, p = 0.64, preduslovi: O3 zahteva O2.
+- deo časa za O2, učenik zna sve preduslove → P = 0.64 × 1 = 0.64
+- deo za O3, a O2 još nije savladao → P = 0.64 × 0.1 = 0.064
+- drugi korak za O2, a prvi korak O2 je propustio → P = 0.64 × 0.5 = 0.32
+
+### Rezultat (istorija, isti materijali kao u prvoj evaluaciji)
+
+| | Stari učenik („kockica“) | Novi učenik (ova formula) |
+|---|---|---|
+| Usvojeno bez preduslova (između ishoda) | 3 od 22 | 0 od 18 |
+| Usvojeno, a propušten raniji korak istog ishoda | 13 od 22 | 4 od 18 |
+| Redosled rezultata slabiji < prosečni < bolji | da | da |
 
 ## Literatura (za proveru i citiranje)
 

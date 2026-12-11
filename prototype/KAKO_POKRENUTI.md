@@ -28,6 +28,7 @@ python main.py --material manual  # ručni materijal iz course.yaml (klasifikaci
 python main.py --course "Praistorija" --target-group "učenici 5. razreda" --subject Istorija --units 1 --exclude "metalno doba"
                                   # ULAZ SA POLJIMA: sve osim teme je opciono; zadato polje agenti ne menjaju
 python main.py --input config/cases/primer_praistorija.yaml   # ista polja iz fajla (kopiraj primer za svoju studiju slučaja)
+python visualize_graph.py output/graf_<vreme>.ttl   # interaktivna vizualizacija grafa (pravi se i automatski posle pokretanja)
 python check_runs.py              # da li su poslednja pokretanja kompletna i uporediva (model, seed, učenici)
 python main.py --course "Praistorija" --session praistorija   # ako se potroši limit, pokreni ISTO ponovo (npr. sutra):
                                   # već dobijeni odgovori modela se čitaju iz output/llm_cache/praistorija/ i ne troše limit

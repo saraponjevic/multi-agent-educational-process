@@ -115,3 +115,48 @@
 - Potrebe u grafu: `ObrazovnaPotreba` i veza kompetencija → potreba, sa pravilima `potreba_bez_kompetencije`
   i `kompetencija_bez_ishoda`, da bi ceo lanac potreba → kompetencija → ishod bio proverljiv.
 - Poreklo podataka (PROV-O): šta je zadao korisnik, šta je predložio sistem, da li je ishod iz programa ili iz znanja modela.
+
+
+
+---
+
+## Nedelja 6
+
+**Period:** 07.12.2026 – 13.12.2026.
+
+### Sugestije asistenta
+
+- Deo sa učenikom i njegovim znanjem je bitan, ali rešen previše jednostavno. Ne treba uvoditi složenost radi
+  složenosti, nego proveriti da li trenutni način predstavljanja znanja ograničava sistem.
+- Propust koji se vidi u grafu (učenik usvoji kasniji deo časa, a nije raniji) treba rešiti, a ne samo prikazati.
+- Verovatnoća usvajanja ne treba da bude ista za sve i ne treba da bude „čista“ verovatnoća: treba da zavisi od onoga
+  što je učenik već usvojio i od predznanja, tj. da to ulazi u formulu. Formula treba jače da izrazi da učenik ne može
+  da zna nešto ako ne zna ono što mu prethodi.
+
+### Realizovane aktivnosti
+
+**11.12.2026. – Znanje učenika i graf (realizacija sugestija)**
+
+*Predstavljanje znanja*
+- Znanje učenika je stanje znanja: skup nastavnih ishoda koje zna (predznanje + naučeno na času). Stanje uvek
+  poštuje preduslove među ishodima (prostor znanja, teorija prostora znanja).
+- Deo časa je i dalje „usvojio / nije usvojio“, što je dovoljno. Uzrok propusta nije bio odgovor DA/NE, nego to što
+  je svaki deo učen nezavisno, bez obzira na prethodno znanje.
+- Ishod je savladan tek kad je učenik usvojio bar polovinu njegovih delova i zna sve njegove preduslove (jači uslov).
+
+*Formula učenja*
+- P(usvoji deo) = verovatnoća učenika (različita za svakog, po nivou) × faktor:
+  1 ako zna preduslove i prethodni korak, 0.5 ako je propustio prethodni korak istog ishoda,
+  0.1 ako ne zna preduslov ishoda. Deo koji zna od ranije usvaja sigurno.
+- Odgovori na testu po BLIM modelu: tačno sa 90% ako zna ishod, inače samo srećan pogodak.
+
+*Graf*
+- Graf već sadrži delove časa, redosled delova i šta je koji učenik usvojio. Pravilo u grafu koje meri propust
+  (usvojen deo bez prethodnog) palo je sa 7 na 1 slučaj; preskakanje koraka sa 13 na 4 od oko 20.
+- Obuhvat kursa (šta ulazi / ne ulazi) je u grafu, a agent za proveru obuhvata utvrđuje šta koji materijal obrađuje.
+- Napravljena je interaktivna vizualizacija grafa (HTML): slojevi kurikulum, čas, obuhvat, test, uz bojenje
+  po znanju izabranog učenika (propusti označeni crveno).
+- U grafu je učenik čvor `Ucenik`, povezan sa delovima časa koje je usvojio (`usvojioDeo`) i sa ishodima koje
+  je savladao (`savladaoIshod`). Za svaki ishod postoji procena znanja (`ProcenaZnanja`) iz tri izvora:
+  predznanje, čas i test. Preduslovi među ishodima (`ishodImaPreduslov`) i redosled delova časa (`zahtevaDeo`)
+  su takođe u grafu, pa se iz grafa vidi i struktura znanja i šta je koji učenik naučio.
