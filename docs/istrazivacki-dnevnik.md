@@ -135,6 +135,8 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
   pa ga treba zameniti modelom svesnim strukture znanja.
 - Ako je moguća automatska evaluacija, napraviti više studija slučaja. Ručno nije realno više od 3.
 
+### Realizovane aktivnosti
+
 **04.12.2026. – Agent za identifikaciju kompetencija i agent za analizu postojecih kurikuluma**
 - Kompetencije se više ne zadaju fiksno, nego ih agent izvodi iz oblasti, obrazovnih potreba
   i studije slučaja koje daje agent za analizu potreba. Svaka je vezana za potrebe koje pokriva.
@@ -159,6 +161,24 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
 ## Nedelja 8
 
 **Period:** 09.12.2026 – 15.12.2026.
+
+
+### Sugestije profesora -> predlog sta odraditi
+
+- Prostor znanja nad ishodima
+Od preduslova među ishodima formirati sva moguća stanja znanja koja ih poštuju (npr. nema O3 bez O1). Proveriti da li preduslovi imaju smisla, jer smo u istoriji videle da nemaju uvek. Tu se odlučuje i o proširenju obuhvata (2–3 časa, oko 8–12 ishoda), da prostor ne bude premali.
+
+-Novi simulirani učenik (prostor znanja + BLIM)
+Svaki učenik ima stanje znanja: skup poznatih ishoda koji poštuje preduslove.
+Na času može da nauči samo ishod čije preduslove zna (spoljna ivica), što rešava problem „naučio treći korak, a drugi nije“.
+Na testu se odgovori generišu po BLIM-u: poznat ishod daje tačan odgovor sa verovatnoćom 1 − slučajna greška, a nepoznat samo srećnim pogotkom (npr. 25% kod 4 odgovora). Rezultat je tabela odgovora.
+Sistem već ima test režim u kome kod odlučuje o tačnosti, a model piše tekst odgovora. Tu odluku bi donosio BLIM, pa se ne pravi sve ispočetka.
+
+- Evaluator lekcije (prvi evaluator agent)
+Novi agent u fazi 2 proverava lekciju: uzrast, obuhvat, logičnost i činjenice. U početku jednostavan, ali sa „mestom“ za izvor (elektronski udžbenik) radi kasnijeg proširenja. U radu se predstavlja kao začetak ideje „evaluator u svakoj fazi“.
+
+
+### Realizovane aktivnosti
 
 **11.12.2026. – Simulirani učenik zasnovan na prostoru znanja i BLIM-u + evaluatori za materijale**
 
