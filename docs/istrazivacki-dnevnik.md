@@ -168,7 +168,7 @@ Ocenjivanje zavisi od tipa testa. Pitanja sa ponuđenim odgovorima se proveravaj
 - Prostor znanja nad ishodima
 Od preduslova među ishodima formirati sva moguća stanja znanja koja ih poštuju (npr. nema O3 bez O1). Proveriti da li preduslovi imaju smisla, jer smo u istoriji videle da nemaju uvek. Tu se odlučuje i o proširenju obuhvata (2–3 časa, oko 8–12 ishoda), da prostor ne bude premali.
 
--Novi simulirani učenik (prostor znanja + BLIM)
+- Novi simulirani učenik (prostor znanja + BLIM)
 Svaki učenik ima stanje znanja: skup poznatih ishoda koji poštuje preduslove.
 Na času može da nauči samo ishod čije preduslove zna (spoljna ivica), što rešava problem „naučio treći korak, a drugi nije“.
 Na testu se odgovori generišu po BLIM-u: poznat ishod daje tačan odgovor sa verovatnoćom 1 − slučajna greška, a nepoznat samo srećnim pogotkom (npr. 25% kod 4 odgovora). Rezultat je tabela odgovora.
