@@ -210,10 +210,4 @@ Novi agent u fazi 2 proverava lekciju: uzrast, obuhvat, logičnost i činjenice.
 - Agent za stanje znanja sada preuzima stanje znanja od simuliranog učenika, pa faza 3, test i izveštaj
   prikazuju isto stanje (ranije je agent računao svoje, po drugom pravilu).
 
-*Prvi rezultati (istorija)*
-- Sa istim materijalima kao u prvoj evaluaciji, novi učenik više ne uči ništa bez preduslova (ranije 3 puta),
-  a preskakanje koraka je palo sa 13 na 4 slučaja.
-- Ocena kvaliteta: ranije 76.6, sada 60.5; ostvareni ishodi: ranije 4 od 4, sada 1 od 4.
-- Sa evaluatorima koji ispravljaju: studija slučaja je ispravljena (Lepenski Vir sada u mezolitu), a preduslovi
-  među ishodima su logičniji. Lekcija je i posle ispravke imala par problema, a evaluator ponekad i sam pogreši.
 
