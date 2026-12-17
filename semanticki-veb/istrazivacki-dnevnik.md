@@ -160,3 +160,27 @@
   je savladao (`savladaoIshod`). Za svaki ishod postoji procena znanja (`ProcenaZnanja`) iz tri izvora:
   predznanje, čas i test. Preduslovi među ishodima (`ishodImaPreduslov`) i redosled delova časa (`zahtevaDeo`)
   su takođe u grafu, pa se iz grafa vidi i struktura znanja i šta je koji učenik naučio.
+
+
+---
+
+## Nedelja 6
+
+**Period:** 14.12.2026 – 20.12.2026.
+
+### Sugestije asistenta
+
+Istraživanje kako se sistem može evaluirati:
+- kako se mogu evaluirati pojedinačni delovi sistema, gde se neki proveravaju lakše, a neki teže
+- kako se može evaluirati ceo sistem
+- da li evaluacija svih delova znači i evaluaciju celog sistema
+
+
+
+### Realizovane aktivnosti
+
+**16.12.2026. – Kako se sistem moze evaluirati**
+
+- Dodat rezime tri studije slučaja. Sistem se na svim predmetima ponaša isto, a razlika je u domenu.
+- Istražila sam kako evaluirati sistem: opisala sam 8 načina provere i za svaki deo sistema napisala kako se proverava i koliko je to teško.
+- Zaključak: delovi koje računa kod lako se proveravaju, a sadržaj koji piše LLM teže, jer za njega treba udžbenik. Evaluacija delova nije isto što i evaluacija celog sistema, jer se greške prenose između faza.

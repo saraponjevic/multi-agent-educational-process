@@ -211,3 +211,19 @@ Novi agent u fazi 2 proverava lekciju: uzrast, obuhvat, logičnost i činjenice.
   prikazuju isto stanje (ranije je agent računao svoje, po drugom pravilu).
 
 
+---
+
+## Nedelja 9
+
+**Period:** 16.12.2026 – 22.12.2026.
+
+
+### Sugestije profesora
+
+- Spakovati rad: novi simulirani učenik (prostor znanja i BLIM), evaluatori i rezultati iz obe evaluacije.
+- Opisati interfejs između faza i agenata:
+šta neko treći treba da uradi da bi zamenio agenta ili ubacio svog, npr. digitalnog blizanca učenika;
+kakav ulaz i izlaz agent mora da ima;
+gde se u konfiguraciji određuje koji agent radi u kojoj fazi.
+- Proveriti da li je dovoljno da kolega svoj sistem napravi kao LangGraph agenta.
+- Zadržati oba modela učenika (stari i novi sa BLIM-om) i u tekstu objasniti da se zamena radi samo u konfiguraciji, bez promene koda.
