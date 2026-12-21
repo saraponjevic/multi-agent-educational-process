@@ -227,3 +227,13 @@ kakav ulaz i izlaz agent mora da ima;
 gde se u konfiguraciji određuje koji agent radi u kojoj fazi.
 - Proveriti da li je dovoljno da kolega svoj sistem napravi kao LangGraph agenta.
 - Zadržati oba modela učenika (stari i novi sa BLIM-om) i u tekstu objasniti da se zamena radi samo u konfiguraciji, bez promene koda.
+
+
+### Realizovane aktivnosti
+
+**21.12.2026. – Interfejs izmedju faza i agenata**
+
+- Dodat je dokument interfejs-agenata.md.
+- Koji agent radi u kojoj fazi određuje se u agents.yaml, a LangGraph graf se pravi automatski iz tog fajla.
+- Agent dobija data i vraća JSON, lokalno ili preko HTTP-a. Zamena agenta se radi promenom polja function, bez menjanja koda.
+- Oba modela učenika su zadržana (bez BLIM-a i sa BLIM-om) i biraju se jednim redom u konfiguraciji.
