@@ -6,6 +6,9 @@ export const ARTIFACT_TITLES = {
   needs_analysis: 'Analiza potreba (oblast, studija slučaja)',
   prior_knowledge_analysis: 'Analiza predznanja',
   student_generator: 'Generisani učenici',
+  existing_curricula_analysis: 'Analiza postojećih kurikuluma',
+  curriculum_validation: 'Validacija kurikuluma',
+  curriculum_evaluation: 'Evaluacija kurikuluma (pravila grafa)',
   learning_outcomes: 'Nastavni ishodi',
   curriculum_structure: 'Nastavni plan',
   competency_identification: 'Kompetencije',
@@ -42,6 +45,13 @@ export function studentLabel(system, id) {
   if (s?.params?.label) return s.params.label            // generisani ucenik: ime
   const level = s?.params?.level || id
   return LEVEL_NAMES[level] || level
+}
+
+// Kratka oznaka za krug u ucionici: "Marko Petrović" -> "MP", "početnik" -> "poč"
+export function studentInitials(label) {
+  const words = String(label || '').trim().split(/\s+/).filter(Boolean)
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase()
+  return (words[0] || '?').slice(0, 3)
 }
 
 export function levelName(level) {

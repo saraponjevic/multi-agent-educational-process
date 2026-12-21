@@ -179,6 +179,8 @@ function applyEvent(s, ev) {
         if (out.prior) next.knowledge.prior = out.prior            // predznanje (pre casa)
       }
 
+      if (ev.status === 'ok' && ev.agent === 'feedback_manager' && out) next.decision = out   // ocena i odluka o doradi
+
       if (isArtifact(ev)) {
         const art = makeArtifact(s, id, ev.phase, out, ev.iteration)
         next.artifacts = [art, ...s.artifacts]
@@ -219,7 +221,7 @@ function applyEvent(s, ev) {
       const extra = ev.violations?.length ? ` Prekršena pravila u grafu znanja: ${ev.violations.length}.` : ''
       return {
         ...s, phaseDone, artifacts, current: null,
-        messages: [...s.messages, msg('sys', { text: `✅ Gotovo! ${ev.summary || ''}${extra}` })],
+        messages: [...s.messages, msg('sys', { text: `✅ Gotovo! ${String(ev.summary || '').replace(/: True\b/g, ': da').replace(/: False\b/g, ': ne')}${extra}` })],
       }
     }
 

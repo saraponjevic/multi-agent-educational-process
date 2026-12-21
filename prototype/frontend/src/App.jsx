@@ -56,6 +56,7 @@ export default function App() {
             <>
               <Phases system={state.system} current={state.current} selected={shownPhase}
                       phaseDone={state.phaseDone} status={state.status} feedback={state.feedback}
+                      decision={state.decision}
                       onSelect={setSelectedPhase} />
               <PhaseBoard system={state.system} selected={shownPhase} status={state.status}
                           rounds={state.rounds} total={state.total}

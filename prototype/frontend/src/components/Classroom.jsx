@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { studentLabel } from '../simulation/labels.js'
+import { studentInitials, studentLabel } from '../simulation/labels.js'
 
 // UCIONICA (SVG): nastavnik levo, ucenici desno.
 // Kad nastavnik isporuci deo lekcije, ka svakom uceniku poleti tackica:
@@ -67,7 +67,8 @@ export function Classroom({ system, students, total, blackboard, flights, speed,
             <g key={id}>
               <line x1={TEACHER.x + TEACHER.r} y1={TEACHER.y} x2={STUDENT_X - 26} y2={y} className="wire" />
               <circle cx={STUDENT_X} cy={y} r={26} style={{ fill: 'var(--accent)' }} opacity={0.85} />
-              <text x={STUDENT_X} y={y + 4} textAnchor="middle" className="on-color small">{studentLabel(system, id)}</text>
+              <text x={STUDENT_X} y={y + 4} textAnchor="middle" className="on-color">{studentInitials(studentLabel(system, id))}</text>
+              <text x={470} y={y - 17} className="name-text">{studentLabel(system, id)}</text>
               <rect x={470} y={y - 12} width={BAR_W} height={10} rx={5} className="track" />
               <rect x={470} y={y - 12} width={(BAR_W * st.learned) / denom} height={10} rx={5}
                     style={{ fill: 'var(--absorb)', transition: 'width .4s' }} />

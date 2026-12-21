@@ -3,7 +3,18 @@ import { PHASE_COLORS, phaseShortName } from '../simulation/labels.js'
 const FINISHED = new Set(['done', 'error', 'skipped'])
 
 // Cetiri faze kao "koraci": koja radi, koliko je zavrseno, klik bira fazu za prikaz toka.
-export function Phases({ system, current, selected, phaseDone, status, feedback, onSelect }) {
+// Poruka posle evaluacije: ocena, i da li je dorada potrebna (cak i kad je automatska dorada iskljucena)
+function finalMessage(feedback, decision) {
+  const score = decision?.score
+  const scoreText = score != null ? `ocena kvaliteta ${score}` : null
+  if (decision?.needs_rework) {
+    return <>Evaluacija završena: <b>{decision.reason || scoreText}</b> → potrebna je dorada (automatska dorada je isključena u podešavanjima).</>
+  }
+  if (feedback.reason && feedback.reason !== 'sve u redu' && !decision) return <>Evaluacija završena: {feedback.reason}</>
+  return <>Evaluacija završena: {scoreText ? <b>{scoreText}</b> : 'ocena je iznad praga'}, dorada nije potrebna.</>
+}
+
+export function Phases({ system, current, selected, phaseDone, status, feedback, decision, onSelect }) {
   return (
     <section className="panel">
       <h2>Faze</h2>
@@ -25,7 +36,7 @@ export function Phases({ system, current, selected, phaseDone, status, feedback,
       <div className="feedback">
         {feedback && (feedback.rework
           ? <>↺ <b>Povratna sprega:</b> vraćam se na fazu <b>{feedback.return_to}</b> (dorada {feedback.iteration})</>
-          : <>Evaluacija završena: {feedback.reason || 'nema dorade.'}</>)}
+          : finalMessage(feedback, decision))}
       </div>
     </section>
   )

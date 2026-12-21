@@ -115,6 +115,7 @@ main { display: grid; grid-template-columns: 320px minmax(0, 1fr) 320px; gap: 12
 .room .wire { stroke: var(--line); stroke-dasharray: 4 4; }
 .room .track { fill: var(--line); }
 .room .muted-text { fill: var(--muted); font-size: 11px; }
+.room .name-text { fill: var(--ink); font-size: 12px; font-weight: 600; }
 .room .score-text { fill: var(--ink); font-size: 12px; font-weight: 600; }
 
 /* ---------- stanje znanja (graf preduslova) ---------- */

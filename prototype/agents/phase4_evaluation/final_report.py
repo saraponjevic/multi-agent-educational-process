@@ -18,7 +18,7 @@ def run(data: dict) -> dict:
     questions = (inp.get("test_generator") or {}).get("questions", [])
 
     summary = (f"Prolaz {data['iteration'] + 1}: ocena kvaliteta {fb.get('score')}, "
-               f"prosek na testu {grader.get('average')}, potrebna dorada: {fb.get('needs_rework')}")
+               f"prosek na testu {grader.get('average')}, potrebna dorada: {'da' if fb.get('needs_rework') else 'ne'}")
     return {
         "summary": summary,
         "files": {
