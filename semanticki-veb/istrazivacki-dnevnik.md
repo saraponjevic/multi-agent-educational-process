@@ -188,7 +188,7 @@ Istraživanje kako se sistem može evaluirati:
 ---
 
 
-## Nedelja 7
+## Nedelja 8
 
 **Period:** 21.12.2026 – 27.12.2026.
 
