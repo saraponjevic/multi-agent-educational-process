@@ -164,7 +164,7 @@
 
 ---
 
-## Nedelja 6
+## Nedelja 7
 
 **Period:** 14.12.2026 – 20.12.2026.
 
@@ -184,3 +184,21 @@ Istraživanje kako se sistem može evaluirati:
 - Dodat rezime tri studije slučaja. Sistem se na svim predmetima ponaša isto, a razlika je u domenu.
 - Istražila sam kako evaluirati sistem: opisala sam 8 načina provere i za svaki deo sistema napisala kako se proverava i koliko je to teško.
 - Zaključak: delovi koje računa kod lako se proveravaju, a sadržaj koji piše LLM teže, jer za njega treba udžbenik. Evaluacija delova nije isto što i evaluacija celog sistema, jer se greške prenose između faza.
+
+---
+
+
+## Nedelja 7
+
+**Period:** 21.12.2026 – 27.12.2026.
+
+### Realizovane aktivnosti
+
+**26.12.2026. – Završna evaluacija projekta**
+
+- Nacini evaluacije koji su urađeni su: provera kodom (A), LLM kao sudija (C), ručna ocena (D) i provera smislenosti (F). Isključivanje delova (G) je urađeno delimično, kroz poređenje evaluacija 01 i 02.
+- Tri načina nisu urađena:
+  - **Poređenje sa udžbenikom (B):** udžbenici za 5. razred nisu slobodno dostupni u digitalnom obliku, pa ih treba nabaviti i ručno prepisati delove za svaku temu. Sistem je za to pripremljen (polje `textbook_source`), ali tekst udžbenika još nije ubačen.
+  - **Ubacivanje grešaka (E):** traži ručno pripremljenu ispravnu lekciju, osmišljavanje grešaka i više pokretanja evaluatora.
+  - **Poređenje sa jednim promptom (H):** zahteva da se rezultat jednog prompta ručno oceni istim kriterijumima kao ceo sistem za sva tri predmeta, a to je velik dodatni ručni posao. Uz to, besplatni limit modela ograničava broj pokretanja.
+- Na osnovu urađenih načina napravljena je završna evaluacija projekta na tri studije slučaja: istorija, biologija i hemija.
