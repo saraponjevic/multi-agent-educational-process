@@ -237,3 +237,16 @@ gde se u konfiguraciji određuje koji agent radi u kojoj fazi.
 - Koji agent radi u kojoj fazi određuje se u agents.yaml, a LangGraph graf se pravi automatski iz tog fajla.
 - Agent dobija data i vraća JSON, lokalno ili preko HTTP-a. Zamena agenta se radi promenom polja function, bez menjanja koda.
 - Oba modela učenika su zadržana (bez BLIM-a i sa BLIM-om) i biraju se jednim redom u konfiguraciji.
+
+
+---
+
+## Nedelja 10
+
+**Period:** 23.12.2026 – 29.12.2026.
+
+### Realizovane aktivnosti
+
+**26.12.2026. – Rad**
+
+- Napisan je rad „Simulacija nastavnog procesa pomoću AI agenata“ (10 strana), prema predlozenoj strukturi: uvod, srodna istraživanja, metodologija, evaluacija i rezultati, prikaz aplikacije i zaključak.
